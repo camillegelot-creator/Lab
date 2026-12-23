@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Lab{% endblock %} · Lab</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('main.dashboard') }}">Lab</a>
+  {% if current_user.is_authenticated %}
+  <nav class="nav" aria-label="Navigation principale">
+    <a href="{{ url_for('main.dashboard') }}">Recherche</a>
+    <a href="{{ url_for('catalog.list_entries') }}">Catalogue</a>
+    <a href="{{ url_for('catalog.list_units') }}">Tubes</a>
+    <a href="{{ url_for('catalog.list_locations') }}">Emplacements</a>
+    <a href="{{ url_for('protocols.list_protocols') }}">Protocoles</a>
+    <a href="{{ url_for('account.list_api_tokens') }}">Jetons API</a>
+    {% if current_user.role in ['admin', 'editor'] %}
+    <a href="{{ url_for('orders.list_orders') }}">Commandes</a>
+    <a href="{{ url_for('imports.list_imports') }}">Imports</a>
+    {% endif %}
+    {% if current_user.role == 'admin' %}
+    <a href="{{ url_for('grants.list_grants') }}">Comptes & grants</a>
+    <a href="{{ url_for('admin.list_users') }}">Utilisateurs</a>
+    <a href="{{ url_for('admin.audit') }}">Audit</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  <div class="session">
+    {% if current_user.is_authenticated %}<span>{{ current_user.name }} · {{ current_user.role|tr }}</span>{% endif %}
+    <form method="post" action="{{ url_for('language.set_language') }}" class="language-selector">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <span>Langue</span>
+      <button class="link-button" type="submit" name="locale" value="fr" aria-pressed="{{ 'true' if locale == 'fr' else 'false' }}" title="Français">FR</button>
+      <button class="link-button" type="submit" name="locale" value="en" aria-pressed="{{ 'true' if locale == 'en' else 'false' }}" title="Anglais">EN</button>
+    </form>
+    {% if current_user.is_authenticated %}
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="link-button" type="submit">Déconnexion</button>
+    </form>
+    {% endif %}
+  </div>
+</header>
+<main class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="flash {{ category }}" role="status">{{ message|tr }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">Application interne · Les soldes de grants sont estimatifs et doivent être réconciliés avec le CEA.</footer>
+</body>
+</html>

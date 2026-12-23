@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Imports{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h1>Imports</h1><p class="muted">Prévisualisations, validations et historique.</p></div><a class="button" href="{{ url_for('imports.create_import') }}">Nouvel import</a></div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Fichier</th><th>Profil</th><th>Auteur</th><th>Statut</th><th>Lignes</th><th></th></tr></thead><tbody>{% for batch in batches %}<tr><td>{{ batch.created_at|datetimefr }}</td><td>{{ batch.filename }}</td><td>{{ import_profiles[batch.profile].label }}</td><td>{{ batch.created_by.name }}</td><td><span class="badge {{ batch.status|tr }}">{{ batch.status|tr }}</span></td><td>{{ batch.rows|length }}</td><td><a href="{{ url_for('imports.detail_import', batch_id=batch.id) }}">Ouvrir</a></td></tr>{% else %}<tr><td colspan="7" class="empty">Aucun import.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

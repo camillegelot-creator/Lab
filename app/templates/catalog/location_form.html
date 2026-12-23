@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Nouvel emplacement{% endblock %}
+{% block content %}
+<h1>Nouvel emplacement</h1>
+<form method="post" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="form-grid">
+<div><label for="name">Nom *</label><input id="name" name="name" required value="{{ request.form.get('name', '') }}"></div>
+<div><label for="location_type">Type</label><select id="location_type" name="location_type">{% for value in ['room', 'freezer', 'rack', 'box', 'position', 'nitrogen', 'other'] %}<option value="{{ value }}">{{ value|tr }}</option>{% endfor %}</select></div>
+<div><label for="parent_id">Parent</label><select id="parent_id" name="parent_id"><option value="">Aucun</option>{% for location in locations %}<option value="{{ location.id }}">{{ location.full_name }}</option>{% endfor %}</select></div>
+<div><label for="temperature">Température</label><input id="temperature" name="temperature" value="{{ request.form.get('temperature', '') }}"></div>
+<div><label for="format">Format</label><input id="format" name="format" value="{{ request.form.get('format', '') }}" placeholder="9x9"></div>
+<div class="field-wide"><label for="notes">Notes</label><textarea id="notes" name="notes">{{ request.form.get('notes', '') }}</textarea></div>
+</div><div class="actions" style="margin-top:18px"><button type="submit">Créer</button><a class="button secondary" href="{{ url_for('catalog.list_locations') }}">Annuler</a></div></form>
+{% endblock %}

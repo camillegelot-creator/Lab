@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Import {{ batch.filename }}{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h1>{{ batch.filename }}</h1><p class="muted">{{ import_profiles[batch.profile].label }} · {{ batch.created_by.name }} · {{ batch.created_at|datetimefr }}</p></div><span class="badge {{ batch.status|tr }}">{{ batch.status|tr }}</span></div>
+<div class="cards">{% for action, count in batch.summary.items() %}<div class="card"><h3>{{ action|tr }}</h3><div class="metric">{{ count }}</div></div>{% endfor %}</div>
+{% if batch.warnings %}<div class="warning-box"><strong>{{ batch.warnings|length }} avertissement(s)</strong><ul>{% for warning in batch.warnings %}<li>{{ warning|tr }}</li>{% endfor %}</ul></div>{% endif %}
+{% if batch.status == 'pending' and current_user.role == 'admin' %}
+<div class="card"><strong>Validation requise</strong><p>Vérifiez les conflits et avertissements. Les lignes en conflit ne seront pas écrites. En cas d’erreur, toute la transaction est annulée.</p><div class="actions"><form method="post" action="{{ url_for('imports.confirm_import', batch_id=batch.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Confirmer l’import</button></form><form method="post" action="{{ url_for('imports.reject_import', batch_id=batch.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger" type="submit">Rejeter</button></form></div></div>
+{% endif %}
+<div class="table-wrap"><table><thead><tr><th>Ligne</th><th>Action</th><th>Type</th><th>Élément</th><th>Message</th><th>Données</th></tr></thead><tbody>{% for row in rows %}<tr><td>{{ row.row_number }}</td><td><span class="badge {{ row.action|tr }}">{{ row.action|tr }}</span></td><td>{{ row.target_type|tr }}</td><td>{{ row.display_name }}<br><span class="muted small">{{ row.source_key }}</span></td><td>{{ row.message|tr or '—' }}</td><td><details><summary>Voir</summary><pre>{{ row.payload|tojson(indent=2) }}</pre></details></td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
