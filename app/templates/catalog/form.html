@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% set current_type = entry.entry_type if entry else request.form.get('entry_type', 'product') %}
+{% block title %}{{ _('Modifier') if entry else _('Nouvelle') }} fiche{% endblock %}
+{% block content %}
+<h1>{{ _('Modifier') if entry else _('Nouvelle') }} fiche</h1>
+<form method="post" class="card">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="form-grid">
+  <div>
+    <label for="entry_type">Type</label>
+    {% if entry %}
+    <input type="hidden" name="entry_type" value="{{ entry.entry_type }}">
+    <input value="{{ entry_types[entry.entry_type].label }}" disabled>
+    {% else %}
+    <select id="entry_type" name="entry_type">{% for key, meta in entry_types.items() %}<option value="{{ key }}" {% if current_type == key %}selected{% endif %}>{{ meta.label }}</option>{% endfor %}</select>
+    {% endif %}
+  </div>
+  <div><label for="name">Nom *</label><input id="name" name="name" required value="{{ entry.name if entry else request.form.get('name', '') }}"></div>
+  <div class="field-wide"><label for="aliases">Alias / autres noms</label><textarea id="aliases" name="aliases">{{ entry.aliases if entry else request.form.get('aliases', '') }}</textarea></div>
+  <div><label for="category">Catégorie</label><input id="category" name="category" value="{{ entry.category if entry else request.form.get('category', '') }}"></div>
+  <div><label for="supplier">Fournisseur</label><input id="supplier" name="supplier" value="{{ entry.supplier if entry else request.form.get('supplier', '') }}"></div>
+  <div><label for="supplier_ref">Référence fournisseur</label><input id="supplier_ref" name="supplier_ref" value="{{ entry.supplier_ref if entry else request.form.get('supplier_ref', '') }}"></div>
+  <div><label for="manufacturer">Fabricant</label><input id="manufacturer" name="manufacturer" value="{{ entry.manufacturer if entry else request.form.get('manufacturer', '') }}"></div>
+  <div><label for="manufacturer_ref">Référence fabricant</label><input id="manufacturer_ref" name="manufacturer_ref" value="{{ entry.manufacturer_ref if entry else request.form.get('manufacturer_ref', '') }}"></div>
+  <div><label for="catalog_url">Lien catalogue</label><input id="catalog_url" name="catalog_url" type="url" value="{{ entry.catalog_url if entry else request.form.get('catalog_url', '') }}"></div>
+  <div><label for="benchling_url">Lien Benchling</label><input id="benchling_url" name="benchling_url" type="url" value="{{ entry.benchling_url if entry else request.form.get('benchling_url', '') }}"></div>
+  <div><label for="legacy_location">Emplacement historique</label><input id="legacy_location" name="legacy_location" value="{{ entry.legacy_location if entry else request.form.get('legacy_location', '') }}"><div class="field-help">Texte libre en attendant la structuration des emplacements hors lignées.</div></div>
+  <div class="field-wide"><label for="notes">Notes</label><textarea id="notes" name="notes">{{ entry.notes if entry else request.form.get('notes', '') }}</textarea></div>
+</div>
+{% for type, fields in attribute_fields.items() %}
+<fieldset data-attribute-group="{{ type }}" style="border:0;padding:0;margin:22px 0;" {% if type != current_type %}hidden{% endif %}>
+  <h2>Informations {{ entry_types[type].label|lower }}</h2>
+  <div class="form-grid">
+  {% for field in fields %}
+    {% set value = entry.attributes.get(field.name, '') if entry else request.form.get(field.name, '') %}
+    <div>
+      <label for="attr-{{ type }}-{{ field.name }}">{{ field.label|tr }}</label>
+      {% if field.kind == 'select' %}
+      <select id="attr-{{ type }}-{{ field.name }}" name="{{ field.name }}">{% for option in field.options %}<option value="{{ option|tr }}" {% if value == option %}selected{% endif %}>{{ option|tr or '—' }}</option>{% endfor %}</select>
+      {% else %}
+      <input id="attr-{{ type }}-{{ field.name }}" name="{{ field.name }}" type="{{ field.kind if field.kind in ['date', 'url'] else 'text' }}" value="{{ value }}">
+      {% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</fieldset>
+{% endfor %}
+<div class="field-wide">
+  <label for="protocol_ids">Protocoles liés</label>
+  {% set selected_protocols = entry.protocols|map(attribute='id')|list if entry else request.form.getlist('protocol_ids') %}
+  <select id="protocol_ids" name="protocol_ids" multiple size="5">{% for protocol in protocols %}<option value="{{ protocol.id }}" {% if protocol.id in selected_protocols %}selected{% endif %}>{{ protocol.title }} · v{{ protocol.version }}</option>{% endfor %}</select>
+</div>
+<div class="actions" style="margin-top:20px"><button type="submit">Enregistrer</button><a class="button secondary" href="{{ url_for('catalog.detail_entry', entry_id=entry.id) if entry else url_for('catalog.list_entries') }}">Annuler</a></div>
+</form>
+{% if not entry %}
+<script>
+const typeSelector = document.getElementById('entry_type');
+const groups = document.querySelectorAll('[data-attribute-group]');
+function toggleAttributeGroups() { groups.forEach(group => { group.hidden = group.dataset.attributeGroup !== typeSelector.value; }); }
+typeSelector.addEventListener('change', toggleAttributeGroups);
+toggleAttributeGroups();
+</script>
+{% endif %}
+{% endblock %}

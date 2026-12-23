@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Unités physiques{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h1>Unités physiques</h1><p class="muted">Tubes, fioles et stocks, y compris les lignes à rattacher.</p></div><a class="button secondary" href="{{ url_for('exports.units_csv') }}">Exporter CSV</a></div>
+<div class="card"><form class="search" method="get"><div style="flex:1;min-width:240px"><label for="q">Recherche</label><input id="q" name="q" value="{{ query }}" placeholder="Label, nom historique, lot…"></div><button type="submit">Rechercher</button></form></div>
+<div class="table-wrap"><table><thead><tr><th>Fiche / nom</th><th>Label</th><th>Emplacement</th><th>Quantité</th><th>Statut</th><th></th></tr></thead><tbody>
+{% for unit in units %}<tr><td>{% if unit.catalog_entry %}<a href="{{ url_for('catalog.detail_entry', entry_id=unit.catalog_entry.id) }}">{{ unit.catalog_entry.name }}</a>{% else %}{{ unit.legacy_name or 'Non rattaché' }}{% endif %}</td><td>{{ unit.label or '—' }}</td><td>{{ unit.location_path or '—' }}</td><td>{{ unit.quantity }} {{ unit.unit }}</td><td><span class="badge {{ unit.status|tr }}">{{ unit.status|tr }}</span></td><td>{% if current_user.role in ['admin', 'editor'] %}<a href="{{ url_for('catalog.edit_unit', unit_id=unit.id) }}">Modifier</a>{% endif %}</td></tr>{% else %}<tr><td colspan="6" class="empty">Aucune unité.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

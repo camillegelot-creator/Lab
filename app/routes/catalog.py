@@ -1,0 +1,320 @@
+from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_login import current_user
+from sqlalchemy import or_
+
+from ..extensions import db
+from ..i18n import localized_attribute_fields
+from ..models import CatalogEntry, PhysicalUnit, Protocol, StorageLocation
+from ..schemas import ATTRIBUTE_FIELDS, validate_catalog_data
+from ..search import catalog_search_condition
+from ..security import admin_required, editor_required, viewer_required
+from ..utils import clean_text, multiline_text, parse_date_value, record_audit
+
+bp = Blueprint("catalog", __name__, url_prefix="/catalog")
+
+
+def entry_or_404(entry_id):
+    return db.get_or_404(CatalogEntry, entry_id)
+
+
+def parse_entry_form(form, entry_type=None):
+    entry_type = entry_type or clean_text(form.get("entry_type"))
+    attributes = {}
+    for field in ATTRIBUTE_FIELDS.get(entry_type, []):
+        value = form.get(field["name"], "")
+        if field.get("kind") == "date":
+            raw_value = value
+            value = parse_date_value(value)
+            if raw_value and not value:
+                raise ValueError(f"Date invalide pour {field['label']}.")
+            value = value.isoformat() if value else ""
+        else:
+            value = clean_text(value) if field.get("kind") != "textarea" else multiline_text(value)
+        if field.get("kind") == "select" and value not in field.get("options", []):
+            raise ValueError(f"Valeur invalide pour {field['label']}.")
+        attributes[field["name"]] = value
+    data = {
+        "entry_type": entry_type,
+        "name": clean_text(form.get("name")),
+        "aliases": multiline_text(form.get("aliases")),
+        "category": clean_text(form.get("category")),
+        "supplier": clean_text(form.get("supplier")),
+        "supplier_ref": clean_text(form.get("supplier_ref")),
+        "manufacturer": clean_text(form.get("manufacturer")),
+        "manufacturer_ref": clean_text(form.get("manufacturer_ref")),
+        "catalog_url": clean_text(form.get("catalog_url")),
+        "benchling_url": clean_text(form.get("benchling_url")),
+        "legacy_location": clean_text(form.get("legacy_location")),
+        "notes": multiline_text(form.get("notes")),
+        "attributes": attributes,
+    }
+    return validate_catalog_data(data)
+
+
+def apply_data(entry, data):
+    for key, value in data.items():
+        setattr(entry, key, value)
+
+
+def selected_protocols(form):
+    ids = request.form.getlist("protocol_ids")
+    if not ids:
+        return []
+    return db.session.scalars(db.select(Protocol).where(Protocol.id.in_(ids))).all()
+
+
+@bp.get("")
+@viewer_required
+def list_entries():
+    query = clean_text(request.args.get("q", ""))
+    entry_type = clean_text(request.args.get("type", ""))
+    page = max(request.args.get("page", 1, type=int), 1)
+    statement = db.select(CatalogEntry)
+    if entry_type:
+        statement = statement.where(CatalogEntry.entry_type == entry_type)
+    if query:
+        statement = statement.where(catalog_search_condition(query))
+    pagination = db.paginate(
+        statement.order_by(CatalogEntry.name), page=page, per_page=50, error_out=False
+    )
+    return render_template(
+        "catalog/list.html", pagination=pagination, query=query, entry_type=entry_type
+    )
+
+
+@bp.route("/new", methods=["GET", "POST"])
+@editor_required
+def create_entry():
+    if request.method == "POST":
+        try:
+            data = parse_entry_form(request.form)
+            entry = CatalogEntry(created_by_id=current_user.id, **data)
+            entry.protocols = selected_protocols(request.form)
+            db.session.add(entry)
+            db.session.flush()
+            record_audit("catalog.create", "catalog_entry", entry.id, {"name": entry.name})
+            db.session.commit()
+            flash("Fiche créée.", "success")
+            return redirect(url_for("catalog.detail_entry", entry_id=entry.id))
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "error")
+    return render_template(
+        "catalog/form.html",
+        entry=None,
+        attribute_fields=localized_attribute_fields(),
+        protocols=db.session.scalars(db.select(Protocol).order_by(Protocol.title)).all(),
+    )
+
+
+@bp.get("/<entry_id>")
+@viewer_required
+def detail_entry(entry_id):
+    entry = entry_or_404(entry_id)
+    return render_template(
+        "catalog/detail.html", entry=entry, attribute_fields=localized_attribute_fields()
+    )
+
+
+@bp.route("/<entry_id>/edit", methods=["GET", "POST"])
+@editor_required
+def edit_entry(entry_id):
+    entry = entry_or_404(entry_id)
+    if request.method == "POST":
+        try:
+            before = {
+                "name": entry.name,
+                "supplier": entry.supplier,
+                "supplier_ref": entry.supplier_ref,
+                "legacy_location": entry.legacy_location,
+            }
+            data = parse_entry_form(request.form, entry.entry_type)
+            apply_data(entry, data)
+            entry.protocols = selected_protocols(request.form)
+            record_audit(
+                "catalog.update",
+                "catalog_entry",
+                entry.id,
+                {"before": before, "after": {key: data.get(key) for key in before}},
+            )
+            db.session.commit()
+            flash("Fiche mise à jour.", "success")
+            return redirect(url_for("catalog.detail_entry", entry_id=entry.id))
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "error")
+    return render_template(
+        "catalog/form.html",
+        entry=entry,
+        attribute_fields=localized_attribute_fields(),
+        protocols=db.session.scalars(db.select(Protocol).order_by(Protocol.title)).all(),
+    )
+
+
+@bp.route("/<entry_id>/units/new", methods=["GET", "POST"])
+@editor_required
+def create_unit(entry_id):
+    entry = entry_or_404(entry_id)
+    if request.method == "POST":
+        try:
+            unit = PhysicalUnit(catalog_entry_id=entry.id)
+            apply_unit_form(unit, request.form)
+            db.session.add(unit)
+            db.session.flush()
+            record_audit("unit.create", "physical_unit", unit.id, {"entry": entry.name})
+            db.session.commit()
+            flash("Unité physique ajoutée.", "success")
+            return redirect(url_for("catalog.detail_entry", entry_id=entry.id))
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "error")
+    return render_template(
+        "catalog/unit_form.html",
+        entry=entry,
+        unit=None,
+        locations=location_choices(),
+        entries=[entry],
+    )
+
+
+@bp.route("/units/<unit_id>/edit", methods=["GET", "POST"])
+@editor_required
+def edit_unit(unit_id):
+    unit = db.get_or_404(PhysicalUnit, unit_id)
+    if request.method == "POST":
+        try:
+            apply_unit_form(unit, request.form)
+            record_audit("unit.update", "physical_unit", unit.id)
+            db.session.commit()
+            flash("Unité mise à jour.", "success")
+            if unit.catalog_entry_id:
+                return redirect(url_for("catalog.detail_entry", entry_id=unit.catalog_entry_id))
+            return redirect(url_for("catalog.list_units"))
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "error")
+    return render_template(
+        "catalog/unit_form.html",
+        entry=unit.catalog_entry,
+        unit=unit,
+        locations=location_choices(),
+        entries=db.session.scalars(db.select(CatalogEntry).order_by(CatalogEntry.name)).all(),
+    )
+
+
+def apply_unit_form(unit, form):
+    quantity = request.form.get("quantity", 1, type=int)
+    if quantity is None or quantity < 1:
+        raise ValueError("La quantité doit être un entier positif.")
+    expiry = parse_date_value(form.get("expiry_date"))
+    if form.get("expiry_date") and not expiry:
+        raise ValueError("Date de péremption invalide.")
+    status = clean_text(form.get("status")) or "active"
+    if status not in {"active", "needs_review", "consumed", "archived"}:
+        raise ValueError("Statut d’unité invalide.")
+    entry_id = clean_text(form.get("catalog_entry_id"))
+    location_id = clean_text(form.get("storage_location_id"))
+    if entry_id and not db.session.get(CatalogEntry, entry_id):
+        raise ValueError("Fiche catalogue invalide.")
+    if location_id and not db.session.get(StorageLocation, location_id):
+        raise ValueError("Emplacement invalide.")
+    unit.catalog_entry_id = entry_id or None
+    unit.storage_location_id = location_id or None
+    unit.legacy_name = clean_text(form.get("legacy_name"))
+    unit.label = clean_text(form.get("label"))
+    unit.position = clean_text(form.get("position"))
+    unit.lot = clean_text(form.get("lot"))
+    unit.quantity = quantity
+    unit.unit = clean_text(form.get("unit")) or "tube"
+    unit.expiry_date = expiry
+    unit.status = status
+    unit.legacy_location = clean_text(form.get("legacy_location"))
+    unit.notes = multiline_text(form.get("notes"))
+
+
+def location_choices():
+    return db.session.scalars(db.select(StorageLocation).order_by(StorageLocation.name)).all()
+
+
+@bp.get("/units")
+@viewer_required
+def list_units():
+    query = clean_text(request.args.get("q", ""))
+    statement = db.select(PhysicalUnit)
+    if query:
+        pattern = f"%{query}%"
+        statement = statement.where(
+            or_(
+                PhysicalUnit.label.ilike(pattern),
+                PhysicalUnit.legacy_name.ilike(pattern),
+                PhysicalUnit.lot.ilike(pattern),
+                PhysicalUnit.legacy_location.ilike(pattern),
+            )
+        )
+    units = db.session.scalars(statement.order_by(PhysicalUnit.updated_at.desc()).limit(200)).all()
+    return render_template("catalog/units.html", units=units, query=query)
+
+
+@bp.get("/locations")
+@viewer_required
+def list_locations():
+    locations = location_choices()
+    return render_template("catalog/locations.html", locations=locations)
+
+
+@bp.route("/locations/new", methods=["GET", "POST"])
+@editor_required
+def create_location():
+    if request.method == "POST":
+        name = clean_text(request.form.get("name"))
+        location_type = clean_text(request.form.get("location_type")) or "other"
+        if not name:
+            flash("Le nom de l’emplacement est obligatoire.", "error")
+        elif location_type not in {
+            "room",
+            "freezer",
+            "rack",
+            "box",
+            "position",
+            "nitrogen",
+            "other",
+        }:
+            flash("Type d’emplacement invalide.", "error")
+        else:
+            parent_id = clean_text(request.form.get("parent_id"))
+            parent = db.session.get(StorageLocation, parent_id) if parent_id else None
+            if parent_id and not parent:
+                flash("Emplacement parent invalide.", "error")
+            else:
+                location = StorageLocation(
+                    name=name,
+                    location_type=location_type,
+                    parent=parent,
+                    temperature=clean_text(request.form.get("temperature")),
+                    format=clean_text(request.form.get("format")),
+                    notes=multiline_text(request.form.get("notes")),
+                )
+                db.session.add(location)
+                db.session.flush()
+                record_audit("location.create", "storage_location", location.id, {"name": name})
+                db.session.commit()
+                flash("Emplacement créé.", "success")
+                return redirect(url_for("catalog.list_locations"))
+    return render_template("catalog/location_form.html", locations=location_choices())
+
+
+@bp.post("/<entry_id>/delete")
+@admin_required
+def delete_entry(entry_id):
+    entry = entry_or_404(entry_id)
+    if entry.order_lines:
+        flash(
+            "Impossible de supprimer une fiche reliée à des commandes ; archivez-la plutôt.",
+            "error",
+        )
+        return redirect(url_for("catalog.detail_entry", entry_id=entry.id))
+    record_audit("catalog.delete", "catalog_entry", entry.id, {"name": entry.name})
+    db.session.delete(entry)
+    db.session.commit()
+    flash("Fiche supprimée.", "success")
+    return redirect(url_for("catalog.list_entries"))

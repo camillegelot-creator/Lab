@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ entry.name }}{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div><h1>{{ entry.name }}</h1><p class="muted">{{ entry.display_type|tr }}{% if entry.category %} · {{ entry.category }}{% endif %}</p></div>
+  {% if current_user.role in ['admin', 'editor'] %}<div class="actions"><a class="button" href="{{ url_for('catalog.edit_entry', entry_id=entry.id) }}">Modifier</a><a class="button secondary" href="{{ url_for('catalog.create_unit', entry_id=entry.id) }}">Ajouter une unité</a></div>{% endif %}
+</div>
+<div class="card">
+<dl>
+  <dt>Alias</dt><dd>{{ entry.aliases or '—' }}</dd>
+  <dt>Fournisseur</dt><dd>{{ entry.supplier or '—' }}</dd>
+  <dt>Référence fournisseur</dt><dd>{{ entry.supplier_ref or '—' }}</dd>
+  <dt>Fabricant / référence</dt><dd>{{ entry.manufacturer or '—' }} {{ entry.manufacturer_ref }}</dd>
+  <dt>Lien catalogue</dt><dd>{% if entry.catalog_url %}<a href="{{ entry.catalog_url }}" rel="noopener noreferrer">Ouvrir</a>{% else %}—{% endif %}</dd>
+  <dt>Benchling</dt><dd>{% if entry.benchling_url %}<a href="{{ entry.benchling_url }}" rel="noopener noreferrer">Ouvrir la séquence</a>{% else %}—{% endif %}</dd>
+  <dt>Emplacement historique</dt><dd>{{ entry.legacy_location or '—' }}</dd>
+  <dt>Notes</dt><dd>{{ entry.notes or '—' }}</dd>
+  {% for field in attribute_fields.get(entry.entry_type, []) %}
+  {% set value = entry.attributes.get(field.name, '') %}
+  {% if value %}<dt>{{ field.label|tr }}</dt><dd>{% if field.kind == 'url' %}<a href="{{ value }}" rel="noopener noreferrer">{{ value }}</a>{% else %}{{ value }}{% endif %}</dd>{% endif %}
+  {% endfor %}
+  <dt>Créée / mise à jour</dt><dd>{{ entry.created_at|datetimefr }} · {{ entry.updated_at|datetimefr }}</dd>
+</dl>
+<details><summary>Attributs structurés bruts</summary><pre>{{ entry.attributes|tojson(indent=2) }}</pre></details>
+</div>
+<h2>Unités physiques ({{ entry.units|length }})</h2>
+<div class="table-wrap"><table><thead><tr><th>Label</th><th>Emplacement</th><th>Position</th><th>Quantité</th><th>Lot / péremption</th><th>Statut</th><th></th></tr></thead><tbody>
+{% for unit in entry.units %}<tr><td>{{ unit.label or unit.legacy_name or '—' }}</td><td>{{ unit.storage_location.full_name if unit.storage_location else unit.legacy_location }}</td><td>{{ unit.position or '—' }}</td><td>{{ unit.quantity }} {{ unit.unit }}</td><td>{{ unit.lot or '—' }}{% if unit.expiry_date %}<br>{{ unit.expiry_date|datefr }}{% endif %}</td><td><span class="badge {{ unit.status|tr }}">{{ unit.status|tr }}</span></td><td>{% if current_user.role in ['admin', 'editor'] %}<a href="{{ url_for('catalog.edit_unit', unit_id=unit.id) }}">Modifier</a>{% endif %}</td></tr>{% else %}<tr><td colspan="7" class="empty">Aucune unité.</td></tr>{% endfor %}
+</tbody></table></div>
+<h2>Protocoles liés</h2>
+<div class="card">{% for protocol in entry.protocols %}<p><a href="{{ url_for('protocols.detail_protocol', protocol_id=protocol.id) }}">{{ protocol.title }}</a> · version {{ protocol.version }}</p>{% else %}<p class="muted">Aucun protocole lié.</p>{% endfor %}</div>
+<h2>Lignes de commande</h2>
+<div class="table-wrap"><table><thead><tr><th>Commande</th><th>Produit</th><th>Quantité</th><th>Montant</th></tr></thead><tbody>{% for line in entry.order_lines %}<tr><td>{% if current_user.role in ['admin', 'editor'] %}<a href="{{ url_for('orders.detail_order', order_id=line.order.id) }}">{{ line.order.reference }}</a>{% else %}{{ line.order.reference }}{% endif %}</td><td>{{ line.product_name }}</td><td>{{ line.quantity or '—' }}</td><td>{{ line.total_price|money }}</td></tr>{% else %}<tr><td colspan="4" class="empty">Aucune commande liée.</td></tr>{% endfor %}</tbody></table></div>
+{% if current_user.role == 'admin' %}
+<form method="post" action="{{ url_for('catalog.delete_entry', entry_id=entry.id) }}" onsubmit="return confirm('Supprimer cette fiche et ses unités ?')" style="margin-top:24px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger" type="submit">Supprimer la fiche</button></form>
+{% endif %}
+{% endblock %}

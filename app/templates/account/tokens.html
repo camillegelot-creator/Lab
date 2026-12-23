@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Mes jetons API{% endblock %}
+{% block content %}
+<h1>Mes jetons API</h1>
+<p class="muted">Un jeton personnel permet à l’agent d’agir avec votre compte et vos droits. Ne le partagez jamais.</p>
+{% if new_token %}
+<div class="warning-box">
+  <strong>Copiez ce jeton maintenant : il ne sera plus affiché.</strong>
+  <p><code id="new-api-token">{{ new_token }}</code></p>
+  <p>Dans Studio, créez ou mettez à jour votre credential personnel du connecteur <strong>lab-internal</strong> avec ce jeton. Ne le mettez pas dans les instructions ou les arguments de l’agent.</p>
+</div>
+{% endif %}
+<div class="card">
+  <h2>Créer un jeton</h2>
+  <form method="post" action="{{ url_for('account.create_api_token') }}" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Nom de l’utilisateur ou de l’usage *<input name="name" maxlength="100" required placeholder="Agent — Alice"></label>
+    <label>Validité en jours *<input name="expires_days" type="number" min="1" max="365" value="90" required></label>
+    <div class="field-wide"><button type="submit">Créer un jeton personnel</button></div>
+  </form>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Nom</th><th>Préfixe</th><th>Création</th><th>Expiration</th><th>Dernière utilisation</th><th>État</th><th></th></tr></thead><tbody>
+{% for token in tokens %}<tr>
+  <td>{{ token.name }}</td><td><code>{{ token.token_prefix }}…</code></td><td>{{ token.created_at|datetimefr }}</td><td>{{ token.expires_at|datetimefr }}</td><td>{{ token.last_used_at|datetimefr }}</td>
+  <td>{% if token.revoked_at %}Révoqué{% elif not token.is_active %}Expiré ou compte désactivé{% else %}Actif{% endif %}</td>
+  <td>{% if not token.revoked_at %}<form method="post" action="{{ url_for('account.revoke_api_token', token_id=token.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger" type="submit">Révoquer</button></form>{% endif %}</td>
+</tr>{% else %}<tr><td colspan="7" class="empty">Aucun jeton.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

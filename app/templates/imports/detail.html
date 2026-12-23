@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Import {{ batch.filename }}{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div><h1>{{ batch.filename }}</h1><p class="muted">{{ import_profiles[batch.profile].label }} · {{ batch.created_by.name }} · {{ batch.created_at|datetimefr }}</p></div>
+  <span class="badge {{ batch.status|tr }}">{{ batch.status|tr }}</span>
+</div>
+<div class="cards">{% for action, count in batch.summary.items() %}<div class="card"><h3>{{ action|tr }}</h3><div class="metric">{{ count }}</div></div>{% endfor %}</div>
+{% if batch.review_summary %}<div class="cards">{% for status, count in batch.review_summary.items() %}<div class="card"><h3>{{ status|tr }}</h3><div class="metric">{{ count }}</div></div>{% endfor %}</div>{% endif %}
+{% if batch.warnings %}<div class="warning-box"><strong>{{ batch.warnings|length }} avertissement(s)</strong><ul>{% for warning in batch.warnings %}<li>{{ warning|tr }}</li>{% endfor %}</ul></div>{% endif %}
+{% if batch.status == 'pending' and current_user.role == 'admin' %}
+<div class="card">
+  <strong>Validation requise</strong>
+  {% if batch.pending_review_rows %}
+  <p>Des lignes sont en attente de vérification manuelle avant l’import.</p>
+  <div class="actions">
+    <a class="button" href="{{ url_for('imports.review_row', batch_id=batch.id, row_id=batch.pending_review_rows[0].id) }}">Revue de la ligne d’import</a>
+    <form method="post" action="{{ url_for('imports.reject_import', batch_id=batch.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger" type="submit">Rejeter</button></form>
+  </div>
+  {% else %}
+  <p>Vérifiez les conflits et avertissements. Les lignes en conflit ne seront pas écrites. En cas d’erreur, toute la transaction est annulée.</p>
+  <div class="actions">
+    <form method="post" action="{{ url_for('imports.confirm_import', batch_id=batch.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Confirmer l’import</button></form>
+    <form method="post" action="{{ url_for('imports.reject_import', batch_id=batch.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger" type="submit">Rejeter</button></form>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Ligne</th><th>Action</th><th>Revue</th><th>Type</th><th>Élément</th><th>Provenance</th><th>Message</th><th>Données</th><th></th></tr></thead>
+  <tbody>{% for row in rows %}<tr>
+    <td>{{ row.row_number }}</td>
+    <td><span class="badge {{ row.action|tr }}">{{ row.action|tr }}</span></td>
+    <td><span class="badge {{ row.review_status|tr }}">{{ row.review_status|tr }}</span>{% for reason in row.review_reasons %}<br><span class="small">{{ reason|tr }}</span>{% endfor %}</td>
+    <td>{{ row.target_type|tr }}</td>
+    <td>{{ row.display_name }}<br><span class="muted small">{{ row.source_key }}</span>{% if row.original_display_name != row.display_name %}<br><span class="small">{{ _('Libellé d’origine') }} : {{ row.original_display_name }}</span>{% endif %}</td>
+    <td>{{ row.source_sheet or '—' }}<br><span class="muted small">{{ row.original_reference or '—' }}</span></td>
+    <td>{{ row.message|tr or '—' }}</td>
+    <td><details><summary>Voir</summary><pre>{{ row.payload|tojson(indent=2) }}</pre></details></td>
+    <td>{% if batch.status == 'pending' and batch.profile != 'agent' and current_user.role == 'admin' and row.target_type in ['catalog_entry', 'order'] %}<a href="{{ url_for('imports.review_row', batch_id=batch.id, row_id=row.id) }}">Ouvrir</a>{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Recherche{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div><h1>Recherche dans le laboratoire</h1><p class="muted">Produits, anticorps, plasmides et lignées cellulaires.</p></div>
+  {% if current_user.role in ['admin', 'editor'] %}<a class="button" href="{{ url_for('catalog.create_entry') }}">Nouvelle fiche</a>{% endif %}
+</div>
+<div class="cards">
+  {% for key, meta in entry_types.items() %}
+  <a class="card" href="{{ url_for('catalog.list_entries', type=key) }}"><h3>{{ meta.label }}</h3><div class="metric">{{ counts.get(key, 0) }}</div></a>
+  {% endfor %}
+  <a class="card" href="{{ url_for('catalog.list_units') }}"><h3>Unités physiques</h3><div class="metric">{{ unit_count }}</div></a>
+  {% if current_user.role == 'admin' %}
+  <a class="card" href="{{ url_for('imports.list_imports') }}"><h3>Imports en attente</h3><div class="metric">{{ pending_imports }}</div></a>
+  {% endif %}
+</div>
+<div class="card">
+  <form class="search" method="get">
+    <div style="flex:2;min-width:240px"><label for="q">Recherche</label><input id="q" name="q" value="{{ query }}" placeholder="Nom, alias, référence, n° de lignée ou de banque…"></div>
+    <div><label for="type">Type</label><select id="type" name="type"><option value="">Tous</option>{% for key, meta in entry_types.items() %}<option value="{{ key }}" {% if entry_type == key %}selected{% endif %}>{{ meta.label }}</option>{% endfor %}</select></div>
+    <button type="submit">Rechercher</button>
+    <a class="button secondary" href="{{ url_for('exports.catalog_csv', q=query) }}">Exporter CSV</a>
+  </form>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Nom</th><th>Type</th><th>Fournisseur / référence</th><th>Emplacement historique</th><th>Mis à jour</th></tr></thead>
+<tbody>
+{% for entry in entries %}
+<tr>
+  <td><a href="{{ url_for('catalog.detail_entry', entry_id=entry.id) }}"><strong>{{ entry.name }}</strong></a>{% if entry.aliases %}<div class="muted small">{{ entry.aliases }}</div>{% endif %}</td>
+  <td><span class="badge">{{ entry.display_type|tr }}</span></td>
+  <td>{{ entry.supplier }}{% set legacy_reference = entry.attributes.get('legacy_id') or entry.attributes.get('bank_number') or entry.attributes.get('reference_raw') or entry.attributes.get('source_reference') %}{% if entry.supplier_ref %}<br><span class="muted">{{ entry.supplier_ref }}</span>{% endif %}{% if legacy_reference %}<br><span class="muted small">{{ legacy_reference }}</span>{% endif %}</td>
+  <td>{{ entry.legacy_location or '—' }}</td>
+  <td>{{ entry.updated_at|datetimefr }}</td>
+</tr>
+{% else %}
+<tr><td colspan="5" class="empty">Aucun résultat.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endblock %}
