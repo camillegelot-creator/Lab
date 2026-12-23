@@ -101,6 +101,8 @@ flask --app app db upgrade
 flask --app app db check
 ```
 
+Le workflow [CI](.github/workflows/ci.yml) exécute ces vérifications sur chaque PR et sur `main`, avec en plus le chargement de la définition de l’agent.
+
 Les tests utilisent uniquement des classeurs et données synthétiques. Deux avertissements de dépréciation peuvent venir de `temporalio`/OpenTelemetry avec le SDK agent ; ils ne proviennent pas du code applicatif.
 
 ## Sauvegarde mensuelle
