@@ -27,6 +27,39 @@ def test_admin_creates_and_searches_plasmid(admin_client, app):
     assert b"pTest-GFP" in admin_client.get("/?q=pTest").data
 
 
+def test_search_finds_json_identifiers_in_catalog_dashboard_and_export(admin_client, app):
+    with app.app_context():
+        db.session.add_all(
+            [
+                CatalogEntry(
+                    entry_type="cell_line",
+                    name="Cell line target",
+                    attributes={"legacy_id": "67"},
+                ),
+                CatalogEntry(
+                    entry_type="plasmid",
+                    name="Plasmid target",
+                    attributes={"bank_number": "742"},
+                ),
+                CatalogEntry(entry_type="product", name="Unrelated", attributes={}),
+            ]
+        )
+        db.session.commit()
+
+    for url in ("/catalog?q=67", "/?q=67", "/catalog?q=6", "/?q=6"):
+        response = admin_client.get(url)
+        assert response.status_code == 200, url
+        assert b"Cell line target" in response.data, url
+        assert b"Unrelated" not in response.data, url
+    for url in ("/catalog?q=742", "/?q=742"):
+        response = admin_client.get(url)
+        assert b"Plasmid target" in response.data, url
+        assert b"Unrelated" not in response.data, url
+    exported = admin_client.get("/exports/catalog.csv?q=67").get_data(as_text=True)
+    assert "Cell line target" in exported
+    assert "Unrelated" not in exported
+
+
 def test_viewer_cannot_create_entry(viewer_client):
     response = viewer_client.post(
         "/catalog/new", data={"entry_type": "product", "name": "Forbidden"}

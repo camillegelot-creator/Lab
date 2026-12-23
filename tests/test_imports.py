@@ -1,4 +1,5 @@
-from openpyxl import Workbook
+import pytest
+from openpyxl import Workbook, load_workbook
 
 from app.extensions import db
 from app.import_service import classify_items
@@ -175,7 +176,7 @@ def test_cell_line_grid_import_preserves_positions_and_review_flags(
         assert db.session.scalar(db.select(Protocol).where(Protocol.title == "Milieu — Line1"))
 
 
-def orders_workbook(path):
+def orders_workbook(path, expense_category="Fonctionnement"):
     workbook = Workbook()
     ws = workbook.active
     ws.title = "2026"
@@ -185,6 +186,7 @@ def orders_workbook(path):
         4: "N° commande",
         5: "Fournisseur",
         6: "Budget",
+        7: "Type de dépense",
         8: "Produits",
         9: "Prix",
         11: "Commandé le",
@@ -199,6 +201,7 @@ def orders_workbook(path):
         4: "ORDER1",
         5: "Supplier",
         6: "EDF",
+        7: expense_category,
         8: "Product A\nProduct B",
         9: 125.5,
         11: "2026-01-15",
@@ -246,6 +249,88 @@ def test_orders_import_filters_cg_splits_products_and_links_grant(
     assert response.status_code == 200
     with app.app_context():
         assert len(db.session.scalars(db.select(Order)).all()) == 1
+
+
+@pytest.mark.parametrize(
+    ("source_category", "expected_category"),
+    [
+        ("Fonctionnement", "fonctionnement"),
+        ("Mission", "missions"),
+        ("Prestation", "prestations"),
+    ],
+)
+def test_orders_import_reuses_source_expense_category(
+    app, admin_client, batch_factory, tmp_path, source_category, expected_category
+):
+    path = orders_workbook(tmp_path / "category.xlsx", source_category)
+    batch_id = batch_factory("orders_cg", path, manual_review=True)
+    with app.app_context():
+        row = db.session.get(ImportBatch, batch_id).rows[0]
+        assert row.review_status == "not_required"
+        assert row.payload["data"]["expense_category"] == expected_category
+        assert row.payload["data"]["source_expense_category"] == source_category
+    assert confirm(admin_client, batch_id).status_code == 200
+    with app.app_context():
+        order = db.session.scalar(db.select(Order))
+        assert order.expense_category == expected_category
+
+
+def test_unknown_expense_category_is_reviewed_and_can_be_corrected(
+    app, admin_client, batch_factory, tmp_path
+):
+    path = orders_workbook(tmp_path / "category-unknown.xlsx", "Unknown")
+    batch_id = batch_factory("orders_cg", path, manual_review=True)
+    with app.app_context():
+        row = db.session.get(ImportBatch, batch_id).rows[0]
+        row_id = row.id
+        assert row.review_status == "pending"
+        assert {"missing_expense_category", "invalid_expense_category"} <= set(row.review_reasons)
+        assert row.payload["data"]["source_expense_category"] == "Unknown"
+    assert confirm(admin_client, batch_id).status_code == 200
+    with app.app_context():
+        assert db.session.scalars(db.select(Order)).all() == []
+
+    response = admin_client.post(
+        f"/imports/{batch_id}/rows/{row_id}/review/edit",
+        data={"expense_category": "missions", "order_lines": "Product A\nProduct B"},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    with app.app_context():
+        row = db.session.get(ImportBatch, batch_id).rows[0]
+        assert row.payload["data"]["expense_category"] == "missions"
+        assert row.payload["data"]["expense_category_error"] is False
+        assert row.payload["data"]["source_expense_category"] == "Unknown"
+    admin_client.post(f"/imports/{batch_id}/rows/{row_id}/review/validate")
+    assert confirm(admin_client, batch_id).status_code == 200
+    with app.app_context():
+        order = db.session.scalar(db.select(Order))
+        assert order.expense_category == "missions"
+
+
+def test_conflicting_source_categories_require_review(tmp_path):
+    path = orders_workbook(tmp_path / "category-conflict.xlsx", "Mission")
+    workbook = load_workbook(path)
+    ws = workbook["2026"]
+    values = {
+        1: "CG",
+        2: "CMD001",
+        4: "ORDER1",
+        5: "Supplier",
+        6: "EDF",
+        7: "Prestation",
+        8: "Product C",
+    }
+    for column, value in values.items():
+        ws.cell(3, column, value)
+    workbook.save(path)
+
+    items, _ = parse_import("orders_cg", path)
+    assert len(items) == 1
+    data = items[0].data
+    assert data["expense_category"] == ""
+    assert data["expense_category_error"] is True
+    assert data["source_expense_category"] == "Mission | Prestation"
 
 
 def admin_orders_workbook(path):

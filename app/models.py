@@ -55,6 +55,17 @@ class User(UserMixin, db.Model):
         return check_password_hash(self.password_hash, password)
 
 
+class Suggestion(db.Model):
+    __tablename__ = "suggestions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    author_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    content = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+
+    author = db.relationship("User", foreign_keys=[author_id])
+
+
 class ApiToken(db.Model):
     __tablename__ = "api_tokens"
 
@@ -260,6 +271,7 @@ class Order(db.Model):
     declared_total = db.Column(db.Numeric(14, 2), nullable=True)
     notes = db.Column(db.Text, nullable=False, default="")
     grant_reference = db.Column(db.String(255), nullable=False, default="")
+    expense_category = db.Column(db.String(50), nullable=False, default="", index=True)
     grant_account_id = db.Column(
         db.String(36), db.ForeignKey("grant_accounts.id"), nullable=True, index=True
     )
@@ -361,6 +373,18 @@ class ImportBatch(db.Model):
     rows = db.relationship("ImportRow", back_populates="batch", cascade="all, delete-orphan")
 
     @property
+    def review_summary(self):
+        counts = {}
+        for row in self.rows:
+            if row.review_status != "not_required":
+                counts[row.review_status] = counts.get(row.review_status, 0) + 1
+        return counts
+
+    @property
+    def pending_review_rows(self):
+        return [row for row in self.rows if row.review_status == "pending"]
+
+    @property
     def summary(self):
         counts = {}
         for row in self.rows:
@@ -382,8 +406,20 @@ class ImportRow(db.Model):
     source_key = db.Column(db.String(255), nullable=False, default="")
     payload = db.Column(db.JSON, nullable=False, default=dict)
     message = db.Column(db.Text, nullable=False, default="")
+    review_status = db.Column(db.String(32), nullable=False, default="not_required", index=True)
+    review_reasons = db.Column(db.JSON, nullable=False, default=list)
+    source_sheet = db.Column(db.String(255), nullable=False, default="")
+    source_reference = db.Column(db.String(255), nullable=False, default="")
+    original_reference = db.Column(db.String(255), nullable=False, default="")
+    original_payload = db.Column(db.JSON, nullable=False, default=dict)
+    reviewed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    reviewed_at = db.Column(db.DateTime, nullable=True)
+    review_note = db.Column(db.Text, nullable=False, default="")
+    duplicate_resolution = db.Column(db.String(32), nullable=False, default="")
+    approved_duplicate_ids = db.Column(db.JSON, nullable=False, default=list)
 
     batch = db.relationship("ImportBatch", back_populates="rows")
+    reviewed_by = db.relationship("User", foreign_keys=[reviewed_by_id])
 
     @property
     def display_name(self):
@@ -391,6 +427,30 @@ class ImportRow(db.Model):
         for key in ("name", "product_name", "title", "label", "legacy_name"):
             if data.get(key):
                 return str(data[key])
+        if self.target_type == "order":
+            names = [
+                line.get("product_name", "")
+                for line in data.get("lines") or []
+                if line.get("product_name")
+            ]
+            if names:
+                return " | ".join(names)
+        return self.source_key
+
+    @property
+    def original_display_name(self):
+        data = (self.original_payload or {}).get("data", {})
+        for key in ("name", "product_name", "title", "label", "legacy_name"):
+            if data.get(key):
+                return str(data[key])
+        if self.target_type == "order":
+            names = [
+                line.get("product_name", "")
+                for line in data.get("lines") or []
+                if line.get("product_name")
+            ]
+            if names:
+                return " | ".join(names)
         return self.source_key
 
 

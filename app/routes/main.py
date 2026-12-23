@@ -1,9 +1,9 @@
 from flask import Blueprint, render_template, request
 from flask_login import current_user
-from sqlalchemy import or_
 
 from ..extensions import db
 from ..models import CatalogEntry, ImportBatch, PhysicalUnit
+from ..search import catalog_search_condition
 from ..security import viewer_required
 from ..utils import clean_text
 
@@ -19,17 +19,7 @@ def dashboard():
     if entry_type:
         statement = statement.where(CatalogEntry.entry_type == entry_type)
     if query:
-        pattern = f"%{query}%"
-        statement = statement.where(
-            or_(
-                CatalogEntry.name.ilike(pattern),
-                CatalogEntry.aliases.ilike(pattern),
-                CatalogEntry.supplier.ilike(pattern),
-                CatalogEntry.supplier_ref.ilike(pattern),
-                CatalogEntry.manufacturer_ref.ilike(pattern),
-                CatalogEntry.category.ilike(pattern),
-            )
-        )
+        statement = statement.where(catalog_search_condition(query))
     entries = db.session.scalars(statement.order_by(CatalogEntry.updated_at.desc()).limit(50)).all()
     counts = {
         row.entry_type: row.count

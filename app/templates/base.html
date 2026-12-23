@@ -16,6 +16,7 @@
     <a href="{{ url_for('catalog.list_units') }}">Tubes</a>
     <a href="{{ url_for('catalog.list_locations') }}">Emplacements</a>
     <a href="{{ url_for('protocols.list_protocols') }}">Protocoles</a>
+    <a href="{{ url_for('suggestions.list_suggestions') }}">Suggestions</a>
     <a href="{{ url_for('account.list_api_tokens') }}">Jetons API</a>
     {% if current_user.role in ['admin', 'editor'] %}
     <a href="{{ url_for('orders.list_orders') }}">Commandes</a>

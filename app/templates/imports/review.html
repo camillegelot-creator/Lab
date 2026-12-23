@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Revue de la ligne d’import') }} · {{ batch.filename }}{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div>
+    <h1>Revue de la ligne d’import</h1>
+    <p class="muted">{{ batch.filename }} · {{ _('Ligne') }} {{ row.row_number }}</p>
+  </div>
+  <a class="button secondary" href="{{ url_for('imports.detail_import', batch_id=batch.id) }}">Retour à l’import</a>
+</div>
+
+<div class="card">
+  <div class="actions">
+    <span class="badge {{ row.review_status|tr }}">{{ row.review_status|tr }}</span>
+    <span class="badge {{ row.action|tr }}">{{ row.action|tr }}</span>
+  </div>
+  <h2>Provenance</h2>
+  <dl>
+    <dt>Fichier</dt><dd>{{ batch.filename }}</dd>
+    <dt>Feuille</dt><dd>{{ row.source_sheet or '—' }}</dd>
+    <dt>Ligne</dt><dd>{{ row.row_number }}</dd>
+    <dt>Libellé d’origine</dt><dd>{{ row.original_display_name }}</dd>
+    <dt>Référence d’origine</dt><dd>{{ row.original_reference or '—' }}</dd>
+    <dt>Référence actuelle</dt><dd>{{ row.source_reference or '—' }}</dd>
+    {% if batch.profile == 'catalog_corrections' %}<dt>UUID Lab cible</dt><dd>{{ data.get('correction_target_id', '') }}</dd>{% endif %}
+    <dt>Motifs de revue</dt><dd>{% for reason in row.review_reasons %}<span class="badge pending">{{ reason|tr }}</span> {% else %}—{% endfor %}</dd>
+    {% if row.reviewed_by %}<dt>Utilisateur</dt><dd>{{ row.reviewed_by.name }} · {{ row.reviewed_at|datetimefr }}</dd>{% endif %}
+  </dl>
+  {% if row.message %}<p class="warning-box">{{ row.message|tr }}</p>{% endif %}
+  <details><summary>Données d’origine</summary><pre>{{ row.original_payload|tojson(indent=2) }}</pre></details>
+  <details><summary>Données actuelles</summary><pre>{{ row.payload|tojson(indent=2) }}</pre></details>
+</div>
+
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  {% if candidates %}
+  <fieldset>
+    <legend>Doublons possibles</legend>
+    {% if batch.profile == 'catalog_corrections' %}
+    <p class="warning-box">Cette correction par UUID est bloquée. Corrigez la fiche concurrente ou ignorez cette ligne ; aucune liaison, scission ou création n’est autorisée.</p>
+    <div class="choice-list">
+      {% for candidate in candidates %}
+      <div>{{ candidate.name }} · {{ candidate.reference or '—' }} · {{ _('Base') if candidate.origin == 'database' else _('Dans ce lot') }}</div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="field-help">Choisissez une liaison à la fiche existante ou confirmez explicitement une fiche distincte.</p>
+    <div class="choice-list">
+      {% for candidate in candidates %}
+      <label>
+        <input type="radio" name="target_id" value="{{ candidate.id }}">
+        <span>{{ candidate.name }} · {{ candidate.reference or '—' }} · {{ _('Base') if candidate.origin == 'database' else _('Dans ce lot') }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <div class="choice-list">
+      <label><input type="radio" name="resolution" value="link"> Lier à la fiche sélectionnée</label>
+      <label><input type="radio" name="resolution" value="distinct"> Confirmer comme fiche distincte</label>
+      <label><input type="checkbox" name="confirm_distinct"> Je confirme avoir vérifié les références et qu’il s’agit bien d’une fiche distincte.</label>
+    </div>
+    {% endif %}
+  </fieldset>
+  {% endif %}
+
+  <h2>Modifier</h2>
+  {% if row.target_type == 'catalog_entry' %}
+  <div class="form-grid">
+    <div><label for="name">Nom *</label><input id="name" name="name" value="{{ data.get('name', '') }}"></div>
+    <div><label for="category">Catégorie</label><input id="category" name="category" value="{{ data.get('category', '') }}"></div>
+    <div class="field-wide"><label for="aliases">Alias / autres noms</label><textarea id="aliases" name="aliases">{{ data.get('aliases', '') }}</textarea></div>
+    <div><label for="supplier">Fournisseur</label><input id="supplier" name="supplier" value="{{ data.get('supplier', '') }}"></div>
+    <div><label for="supplier_ref">Référence fournisseur</label><input id="supplier_ref" name="supplier_ref" value="{{ data.get('supplier_ref', '') }}"></div>
+    <div><label for="manufacturer">Fabricant</label><input id="manufacturer" name="manufacturer" value="{{ data.get('manufacturer', '') }}"></div>
+    <div><label for="manufacturer_ref">Référence fabricant</label><input id="manufacturer_ref" name="manufacturer_ref" value="{{ data.get('manufacturer_ref', '') }}"></div>
+    <div><label for="catalog_url">Lien catalogue</label><input id="catalog_url" name="catalog_url" type="url" value="{{ data.get('catalog_url', '') }}"></div>
+    <div><label for="benchling_url">Lien Benchling</label><input id="benchling_url" name="benchling_url" type="url" value="{{ data.get('benchling_url', '') }}"></div>
+    <div><label for="legacy_location">Emplacement historique</label><input id="legacy_location" name="legacy_location" value="{{ data.get('legacy_location', '') }}"></div>
+    <div class="field-wide"><label for="notes">Notes</label><textarea id="notes" name="notes">{{ data.get('notes', '') }}</textarea></div>
+    {% for field in attribute_fields %}
+    <div>
+      <label for="attr-{{ field.name }}">{{ field.label|tr }}</label>
+      {% if field.kind == 'select' %}
+      <select id="attr-{{ field.name }}" name="{{ field.name }}">{% for option in field.options %}<option value="{{ option|tr }}" {% if data.get('attributes', {}).get(field.name, '') == option %}selected{% endif %}>{{ option|tr or '—' }}</option>{% endfor %}</select>
+      {% else %}
+      <input id="attr-{{ field.name }}" name="{{ field.name }}" type="{{ field.kind if field.kind in ['date', 'url'] else 'text' }}" value="{{ data.get('attributes', {}).get(field.name, '') }}">
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div>
+    <label for="expense_category">Catégorie de dépense</label>
+    <select id="expense_category" name="expense_category"><option value="">À classer</option>{% for value, label in expense_categories.items() %}<option value="{{ value }}" {% if data.get('expense_category', '') == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </div>
+  <div><label for="order_lines">Lignes de produits (nom | référence | quantité)</label><textarea id="order_lines" name="order_lines">{{ order_lines }}</textarea></div>
+  {% endif %}
+
+  {% if batch.profile != 'catalog_corrections' %}
+  <h2>Scinder la ligne</h2>
+  {% if row.action == 'create' %}
+  <div>
+    <label for="split_items">{{ _('Produits à créer (nom | référence | conditionnement)') if row.target_type == 'catalog_entry' else _('Lignes de produits (nom | référence | quantité)') }}</label>
+    <textarea id="split_items" name="split_items"></textarea>
+    <div class="field-help">Une ligne par produit. Ne pas utiliser de scission automatique sur « et ».</div>
+    <div class="field-help">La scission crée des lignes en attente de validation.</div>
+    {% if row.target_type == 'order' %}<div class="field-help">Les prix et les liens catalogue sont effacés lors de la scission et doivent être vérifiés.</div>{% endif %}
+  </div>
+  {% else %}
+  <p class="muted">La scission est réservée aux nouvelles lignes ; ne modifiez pas une fiche existante.</p>
+  {% endif %}
+  {% endif %}
+
+  <div>
+    <label for="review_note">Note de revue</label>
+    <textarea id="review_note" name="review_note">{{ row.review_note }}</textarea>
+  </div>
+
+  <div class="actions review-actions">
+    <button type="submit" formaction="{{ url_for('imports.review_row_action', batch_id=batch.id, row_id=row.id, action='validate') }}">Valider la ligne</button>
+    <button class="secondary" type="submit" formaction="{{ url_for('imports.review_row_action', batch_id=batch.id, row_id=row.id, action='edit') }}">Enregistrer les modifications</button>
+    {% if row.action == 'create' %}<button class="secondary" type="submit" formaction="{{ url_for('imports.review_row_action', batch_id=batch.id, row_id=row.id, action='split') }}">Scinder la ligne</button>{% endif %}
+    <button class="danger" type="submit" formaction="{{ url_for('imports.review_row_action', batch_id=batch.id, row_id=row.id, action='ignore') }}">Ignorer la ligne</button>
+    <button class="secondary" type="submit" formaction="{{ url_for('imports.review_row_action', batch_id=batch.id, row_id=row.id, action='flag') }}">Marquer à vérifier</button>
+  </div>
+</form>
+{% endblock %}

@@ -18,6 +18,7 @@ RESTRICTED_TABLES = (
     "audit_events",
     "import_batches",
     "import_rows",
+    "suggestions",
     "api_tokens",
     "api_idempotency_keys",
 )

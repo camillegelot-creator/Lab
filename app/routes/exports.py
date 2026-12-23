@@ -3,10 +3,10 @@ import io
 import json
 
 from flask import Blueprint, Response, request
-from sqlalchemy import or_
 
 from ..extensions import db
 from ..models import AuditEvent, CatalogEntry, GrantAccount, Order, PhysicalUnit
+from ..search import catalog_search_condition
 from ..security import admin_required, viewer_required
 from ..utils import clean_text
 
@@ -31,10 +31,7 @@ def catalog_csv():
     query = clean_text(request.args.get("q", ""))
     statement = db.select(CatalogEntry)
     if query:
-        pattern = f"%{query}%"
-        statement = statement.where(
-            or_(CatalogEntry.name.ilike(pattern), CatalogEntry.aliases.ilike(pattern))
-        )
+        statement = statement.where(catalog_search_condition(query))
     fields = [
         "id",
         "entry_type",
@@ -101,6 +98,7 @@ def orders_csv():
         "status",
         "declared_total",
         "grant_reference",
+        "expense_category",
         "notes",
     ]
     rows = [

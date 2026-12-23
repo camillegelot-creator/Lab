@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Commande{% endblock %}
 {% block content %}
+{% set selected_expense_category = request.form.get('expense_category', order.expense_category if order else '') %}
 <h1>{{ _('Modifier') if order else _('Nouvelle') }} commande</h1>
 <form method="post" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="form-grid">
 <div><label for="year">Année</label><input id="year" name="year" type="number" value="{{ order.year if order and order.year else request.form.get('year', '') }}"></div>
@@ -14,6 +15,7 @@
 <div><label for="declared_total">Montant déclaré</label><input id="declared_total" name="declared_total" value="{{ order.declared_total if order and order.declared_total is not none else request.form.get('declared_total', '') }}"></div>
 <div><label for="grant_account_id">Compte / grant</label><select id="grant_account_id" name="grant_account_id"><option value="">Aucun</option>{% for grant in grants %}<option value="{{ grant.id }}" {% if order and order.grant_account_id == grant.id %}selected{% endif %}>{{ grant.name }} · {{ grant.code }}</option>{% endfor %}</select></div>
 <div><label for="grant_reference">Référence grant brute</label><input id="grant_reference" name="grant_reference" value="{{ order.grant_reference if order else request.form.get('grant_reference', '') }}"></div>
+<div><label for="expense_category">Catégorie de dépense</label><select id="expense_category" name="expense_category"><option value="">À classer</option>{% for value, label in expense_categories.items() %}<option value="{{ value }}" {% if selected_expense_category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
 <div class="field-wide"><label for="notes">Notes</label><textarea id="notes" name="notes">{{ order.notes if order else request.form.get('notes', '') }}</textarea></div>
 </div><div class="actions" style="margin-top:18px"><button type="submit">Enregistrer</button><a class="button secondary" href="{{ url_for('orders.list_orders') }}">Annuler</a></div></form>
 {% endblock %}

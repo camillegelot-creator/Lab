@@ -119,6 +119,8 @@ def normalize_catalog(data):
     for field in ("catalog_url", "benchling_url"):
         if normalized.get(field):
             normalized[field] = clean_url(normalized[field])
+    if entry_type != "plasmid" and normalized.get("benchling_url"):
+        raise ValueError("Un lien Benchling est réservé aux plasmides.")
     return normalized
 
 

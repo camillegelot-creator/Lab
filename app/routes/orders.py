@@ -1,9 +1,10 @@
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import or_
 
 from ..extensions import db
 from ..models import CatalogEntry, GrantAccount, Order, OrderAdminInfo, OrderLine
+from ..schemas import EXPENSE_CATEGORIES, parse_expense_category
 from ..security import admin_required, editor_required
 from ..utils import (
     clean_text,
@@ -42,6 +43,7 @@ def parse_order_form(form, order):
     grant_id = clean_text(form.get("grant_account_id"))
     if grant_id and not db.session.get(GrantAccount, grant_id):
         raise ValueError("Compte/grant invalide.")
+    expense_category = parse_expense_category(form.get("expense_category"))
     order.lab_code = clean_text(form.get("lab_code"))
     order.year = year
     order.order_number = clean_text(form.get("order_number"))
@@ -53,6 +55,7 @@ def parse_order_form(form, order):
     order.declared_total = total
     order.notes = multiline_text(form.get("notes"))
     order.grant_reference = clean_text(form.get("grant_reference"))
+    order.expense_category = expense_category
     order.grant_account_id = grant_id or None
 
 
@@ -61,9 +64,14 @@ def parse_order_form(form, order):
 def list_orders():
     query = clean_text(request.args.get("q", ""))
     year = request.args.get("year", type=int)
+    category = clean_text(request.args.get("category", ""))
+    if category and category not in EXPENSE_CATEGORIES:
+        abort(400)
     statement = db.select(Order)
     if year:
         statement = statement.where(Order.year == year)
+    if category:
+        statement = statement.where(Order.expense_category == category)
     if query:
         pattern = f"%{query}%"
         statement = statement.where(
@@ -78,7 +86,14 @@ def list_orders():
     years = db.session.scalars(
         db.select(Order.year).where(Order.year.is_not(None)).distinct().order_by(Order.year.desc())
     ).all()
-    return render_template("orders/list.html", orders=orders, query=query, year=year, years=years)
+    return render_template(
+        "orders/list.html",
+        orders=orders,
+        query=query,
+        year=year,
+        years=years,
+        category=category,
+    )
 
 
 @bp.route("/new", methods=["GET", "POST"])

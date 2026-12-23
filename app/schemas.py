@@ -1,4 +1,19 @@
-from .utils import clean_url, normalize_key
+from .utils import clean_text, clean_url, normalize_key
+
+EXPENSE_CATEGORIES = {
+    "missions": "Frais de mission",
+    "fonctionnement": "Fonctionnement",
+    "prestations": "Prestations",
+}
+EXPENSE_CATEGORY_ALIASES = {
+    "missions": "missions",
+    "mission": "missions",
+    "fraisdemission": "missions",
+    "fraisdemissions": "missions",
+    "fonctionnement": "fonctionnement",
+    "prestations": "prestations",
+    "prestation": "prestations",
+}
 
 ENTRY_TYPES = {
     "product": {"label": "Produit / réactif"},
@@ -60,6 +75,9 @@ ATTRIBUTE_FIELDS = {
     ],
 }
 
+CORRECTION_PROFILE = "catalog_corrections"
+CORRECTION_SHEET = "À réimporter"
+
 IMPORT_PROFILES = {
     "products_cg": {
         "label": "Produits CG",
@@ -82,6 +100,14 @@ IMPORT_PROFILES = {
     "cell_lines": {
         "label": "Lignées et boîtes −80 °C",
         "description": "Fiches lignées, milieux et grilles 9 × 9 de l’onglet −80 °C.",
+        "target": "catalog",
+        "sensitive": False,
+    },
+    CORRECTION_PROFILE: {
+        "label": "Corrections du catalogue par UUID",
+        "description": (
+            "Feuille « À réimporter » : modification ciblée de fiches existantes, sans création."
+        ),
         "target": "catalog",
         "sensitive": False,
     },
@@ -115,6 +141,16 @@ def is_cg_user(value):
     return normalize_key(value) in CG_ALIASES
 
 
+def parse_expense_category(value):
+    raw_value = clean_text(value)
+    if not raw_value:
+        return ""
+    category = EXPENSE_CATEGORY_ALIASES.get(normalize_key(raw_value))
+    if category is None:
+        raise ValueError("Catégorie de dépense invalide.")
+    return category
+
+
 def entry_type_for_category(value):
     key = normalize_key(value)
     if "anticorps" in key:
@@ -131,6 +167,8 @@ def validate_catalog_data(data):
         raise ValueError("Type de fiche inconnu.")
     for field in ("catalog_url", "benchling_url"):
         data[field] = clean_url(data.get(field, ""))
+    if data.get("entry_type") != "plasmid" and data.get("benchling_url"):
+        raise ValueError("Un lien Benchling est réservé aux plasmides.")
     attributes = data.get("attributes") or {}
     if attributes.get("sequencing_result_url"):
         attributes["sequencing_result_url"] = clean_url(attributes["sequencing_result_url"])

@@ -13,7 +13,7 @@ from .i18n import (
     translate_static,
     translate_text,
 )
-from .schemas import ENTRY_TYPES, IMPORT_PROFILES
+from .schemas import ENTRY_TYPES, EXPENSE_CATEGORIES, IMPORT_PROFILES
 
 
 def env_bool(name, default=False):
@@ -90,6 +90,7 @@ def create_app(test_config=None):
         main,
         orders,
         protocols,
+        suggestions,
     )
 
     app.register_blueprint(auth.bp)
@@ -103,6 +104,7 @@ def create_app(test_config=None):
     app.register_blueprint(grants.bp)
     app.register_blueprint(protocols.bp)
     app.register_blueprint(imports.bp)
+    app.register_blueprint(suggestions.bp)
     app.register_blueprint(admin.bp)
     app.register_blueprint(exports.bp)
     cli.init_app(app)
@@ -137,6 +139,9 @@ def create_app(test_config=None):
         }
         return {
             "entry_types": entry_types,
+            "expense_categories": {
+                key: translate_text(label) for key, label in EXPENSE_CATEGORIES.items()
+            },
             "import_profiles": import_profiles,
             "locale": g.locale,
         }

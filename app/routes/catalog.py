@@ -6,6 +6,7 @@ from ..extensions import db
 from ..i18n import localized_attribute_fields
 from ..models import CatalogEntry, PhysicalUnit, Protocol, StorageLocation
 from ..schemas import ATTRIBUTE_FIELDS, validate_catalog_data
+from ..search import catalog_search_condition
 from ..security import admin_required, editor_required, viewer_required
 from ..utils import clean_text, multiline_text, parse_date_value, record_audit
 
@@ -72,16 +73,7 @@ def list_entries():
     if entry_type:
         statement = statement.where(CatalogEntry.entry_type == entry_type)
     if query:
-        pattern = f"%{query}%"
-        statement = statement.where(
-            or_(
-                CatalogEntry.name.ilike(pattern),
-                CatalogEntry.aliases.ilike(pattern),
-                CatalogEntry.supplier.ilike(pattern),
-                CatalogEntry.supplier_ref.ilike(pattern),
-                CatalogEntry.manufacturer_ref.ilike(pattern),
-            )
-        )
+        statement = statement.where(catalog_search_condition(query))
     pagination = db.paginate(
         statement.order_by(CatalogEntry.name), page=page, per_page=50, error_out=False
     )

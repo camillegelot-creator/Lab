@@ -13,6 +13,8 @@ def test_backup_and_restore(tmp_path):
         connection.execute("INSERT INTO users (email) VALUES ('admin@example.org')")
         connection.execute("CREATE TABLE catalog_entries (id TEXT PRIMARY KEY, name TEXT)")
         connection.execute("INSERT INTO catalog_entries (id, name) VALUES ('1', 'Product')")
+        connection.execute("CREATE TABLE suggestions (id INTEGER PRIMARY KEY, content TEXT)")
+        connection.execute("INSERT INTO suggestions (content) VALUES ('Improve search')")
     uploads = tmp_path / "uploads"
     uploads.mkdir()
     (uploads / "file.txt").write_text("content", encoding="utf-8")
@@ -22,7 +24,9 @@ def test_backup_and_restore(tmp_path):
     manifest = json.loads((target / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["table_rows"]["users"] == 1
     assert manifest["table_rows"]["catalog_entries"] == 1
+    assert manifest["table_rows"]["suggestions"] == 1
     assert (target / "catalog_entries.csv").is_file()
+    assert (target / "restricted" / "suggestions.csv").is_file()
 
     with sqlite3.connect(database) as connection:
         connection.execute("DELETE FROM catalog_entries")
@@ -32,6 +36,7 @@ def test_backup_and_restore(tmp_path):
     restore_backup(target, database, uploads, confirmed=True)
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT COUNT(*) FROM catalog_entries").fetchone()[0] == 1
+        assert connection.execute("SELECT COUNT(*) FROM suggestions").fetchone()[0] == 1
     assert (uploads / "file.txt").read_text(encoding="utf-8") == "content"
 
 

@@ -23,10 +23,21 @@ Les lignes en conflit ne sont pas écrites. Une erreur pendant la confirmation a
 | `antibodies` | Feuille `Antibodies` | Tableaux principal et latéral, références brutes conservées |
 | `plasmids` | Feuille `Feuil1` | Numéro de banque stable, Benchling et prestataire de séquençage à compléter |
 | `cell_lines` | Feuilles `Cell lines`, `-80°C`, `Media` | Grilles 9 × 9, positions A–J sans I, protocoles de milieu |
+| `catalog_corrections` | Feuille `À réimporter` | Corrections ciblées par UUID Lab, sans création ni changement de cible |
 | `orders_cg` | Feuilles `2023` à `2026` | Uniquement CG/Cam/Camille/CamilleGelot, produits multilignes éclatés |
 | `order_admin` | Feuille `Feuille 1` | Mêmes alias CG et informations administratives restreintes |
 
 Les lignes Alice, Niccolo, CC ou toute autre personne sont exclues des imports de commandes. Les feuilles 2009–2022 et `2025 (Archive)` ne sont pas empilées automatiquement avec les années actives.
+
+## Corrections du catalogue par UUID
+
+Le profil `catalog_corrections` lit uniquement la feuille `À réimporter`. Les feuilles `À vérifier manuellement` et `Journal` peuvent donc accompagner le classeur sans être importées. Les colonnes `id`, `entry_type` et `name` sont obligatoires. Les autres colonnes métier acceptées sont `aliases`, `category`, `supplier`, `supplier_ref`, `manufacturer`, `manufacturer_ref`, `catalog_url`, `benchling_url`, `legacy_location`, `notes` et `attributes_json`.
+
+Chaque `id` doit être l’UUID d’une fiche existante et le type doit correspondre. Un UUID inconnu, absent, dupliqué dans le lot ou associé à un autre type passe en conflit : le profil ne crée jamais de fiche et ne recherche pas de cible par le nom. La `source_key` existante est conservée. La scission, la création d’une fiche distincte et la liaison vers un autre UUID sont désactivées.
+
+Les cellules vides ne modifient rien. Pour effacer explicitement une valeur, il faut la nommer dans `clear_fields` ou `clear_attributes`, sans remplir simultanément sa colonne de remplacement. Les attributs modifiés sont fournis dans `attributes_json`, sous forme d’objet JSON. La prévisualisation présente la fiche complète après fusion ; la confirmation revérifie la cible, son type, sa `source_key` et les doublons apparus après la prévisualisation. Toute erreur annule la transaction.
+
+Un lien `benchling_url` est accepté uniquement pour les plasmides, dans les formulaires, les imports Excel et l’API agent.
 
 ## Lignées et boîtes
 

@@ -8,13 +8,14 @@ Offrir une recherche et des fiches communes pour les produits, anticorps, plasmi
 
 ## Fonctionnalités
 
-- catalogue des produits, anticorps, plasmides et lignées ;
+- catalogue des produits, anticorps, plasmides et lignées, avec recherche élargie aux références et identifiants historiques ou de banque ;
 - tubes, fioles, stocks et positions hiérarchiques, dont les boîtes 9 × 9 à −80 °C ;
-- commandes filtrées sur les lignes CG/Cam/Camille/CamilleGelot ;
+- commandes filtrées sur les lignes CG/Cam/Camille/CamilleGelot et classées en frais de mission, fonctionnement ou prestations ;
+- liste partagée de suggestions d’amélioration pour toute l’équipe ;
 - facturation et livraison dans un espace administrateur séparé ;
 - comptes et grants avec éligibilité, restrictions et solde **estimé** ;
 - protocoles versionnés et reliés aux fiches ;
-- imports Excel avec prévisualisation, conflits, validation et audit ;
+- imports Excel avec prévisualisation, revue manuelle des lignes douteuses, prévention des doublons et audit ;
 - API agent avec jetons personnels, prévalidation et idempotence ;
 - interface **française / english**, français par défaut ;
 - exports CSV et sauvegardes SQLite avec manifeste SHA-256.
@@ -72,7 +73,9 @@ Les fichiers sources réels ne sont jamais commités. Ordre conseillé :
 4. `Cell lines 26.12.02.xlsx` ;
 5. commandes annuelles CG, puis informations administratives par un administrateur.
 
-Chaque import suit : lecture → classement → prévisualisation → approbation explicite → transaction → audit. Les cellules vides n’effacent pas les valeurs existantes. Les doublons et correspondances ambiguës deviennent des conflits et ne sont pas écrits.
+Chaque import suit : lecture → classement → prévisualisation → revue des lignes à vérifier → approbation explicite → transaction → audit. Les cellules vides n’effacent pas les valeurs existantes. Une ligne en attente bloque la confirmation ; un doublon possible exige de lier explicitement une fiche existante ou de confirmer une fiche distincte. Les conflits non résolus ne sont pas écrits.
+
+Le profil `catalog_corrections` utilise la feuille `À réimporter` pour modifier uniquement des fiches existantes par UUID Lab, sans création, scission ou changement de cible. Les feuilles `À vérifier manuellement` et `Journal` sont ignorées par l’import. Les effacements exigent les colonnes explicites `clear_fields` ou `clear_attributes`. Les liens Benchling sont réservés aux plasmides.
 
 Voir [docs/imports.md](docs/imports.md) pour les formats et les règles de rapprochement.
 

@@ -16,7 +16,7 @@
 </div>
 <div class="card">
   <form class="search" method="get">
-    <div style="flex:2;min-width:240px"><label for="q">Recherche</label><input id="q" name="q" value="{{ query }}" placeholder="Nom, alias, fournisseur, référence…"></div>
+    <div style="flex:2;min-width:240px"><label for="q">Recherche</label><input id="q" name="q" value="{{ query }}" placeholder="Nom, alias, référence, n° de lignée ou de banque…"></div>
     <div><label for="type">Type</label><select id="type" name="type"><option value="">Tous</option>{% for key, meta in entry_types.items() %}<option value="{{ key }}" {% if entry_type == key %}selected{% endif %}>{{ meta.label }}</option>{% endfor %}</select></div>
     <button type="submit">Rechercher</button>
     <a class="button secondary" href="{{ url_for('exports.catalog_csv', q=query) }}">Exporter CSV</a>
@@ -30,7 +30,7 @@
 <tr>
   <td><a href="{{ url_for('catalog.detail_entry', entry_id=entry.id) }}"><strong>{{ entry.name }}</strong></a>{% if entry.aliases %}<div class="muted small">{{ entry.aliases }}</div>{% endif %}</td>
   <td><span class="badge">{{ entry.display_type|tr }}</span></td>
-  <td>{{ entry.supplier }}{% if entry.supplier_ref %}<br><span class="muted">{{ entry.supplier_ref }}</span>{% endif %}</td>
+  <td>{{ entry.supplier }}{% set legacy_reference = entry.attributes.get('legacy_id') or entry.attributes.get('bank_number') or entry.attributes.get('reference_raw') or entry.attributes.get('source_reference') %}{% if entry.supplier_ref %}<br><span class="muted">{{ entry.supplier_ref }}</span>{% endif %}{% if legacy_reference %}<br><span class="muted small">{{ legacy_reference }}</span>{% endif %}</td>
   <td>{{ entry.legacy_location or '—' }}</td>
   <td>{{ entry.updated_at|datetimefr }}</td>
 </tr>

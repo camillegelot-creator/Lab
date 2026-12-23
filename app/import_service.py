@@ -1,4 +1,5 @@
 from collections import Counter
+from copy import deepcopy
 
 from flask_login import current_user
 from sqlalchemy import Date, Integer, Numeric
@@ -15,6 +16,7 @@ from .models import (
     StorageLocation,
     utcnow,
 )
+from .schemas import CORRECTION_PROFILE, validate_catalog_data
 from .utils import json_safe, normalize_key, parse_date_value, parse_decimal, record_audit
 
 TARGET_MODELS = {
@@ -45,6 +47,46 @@ COMMON_CATALOG_FIELDS = (
     "legacy_location",
     "notes",
 )
+CORRECTION_CLEARABLE_FIELDS = set(COMMON_CATALOG_FIELDS) - {"entry_type", "name"}
+CORRECTION_METADATA_FIELDS = (
+    "correction_profile",
+    "correction_target_id",
+    "clear_fields",
+    "clear_attributes",
+)
+
+
+def is_catalog_correction(data):
+    return data.get("correction_profile") == CORRECTION_PROFILE
+
+
+def correction_entry_data(entry):
+    data = {field: deepcopy(getattr(entry, field)) for field in COMMON_CATALOG_FIELDS}
+    data["attributes"] = deepcopy(entry.attributes or {})
+    return data
+
+
+def merge_catalog_correction(entry, patch):
+    before = correction_entry_data(entry)
+    merged = deepcopy(before)
+    for field in COMMON_CATALOG_FIELDS:
+        if field in patch and patch[field] not in (None, "", []):
+            merged[field] = deepcopy(patch[field])
+    attributes = merged["attributes"]
+    for key, value in (patch.get("attributes") or {}).items():
+        if value not in (None, "", []):
+            attributes[key] = deepcopy(value)
+    clear_fields = set(patch.get("clear_fields") or [])
+    if not clear_fields <= CORRECTION_CLEARABLE_FIELDS:
+        raise ValueError("Effacement de champ interdit dans la correction.")
+    for field in clear_fields:
+        merged[field] = ""
+    for key in patch.get("clear_attributes") or []:
+        attributes.pop(key, None)
+    for field in CORRECTION_METADATA_FIELDS:
+        merged[field] = deepcopy(patch.get(field))
+    validate_catalog_data(merged)
+    return merged, before
 
 
 def by_source_key(model, source_key):
@@ -102,11 +144,63 @@ def natural_catalog_matches(item):
     return candidates
 
 
+def classify_catalog_correction(item, target_id_counts):
+    patch = deepcopy(item.data)
+    target_id = patch.get("correction_target_id") or ""
+    target = db.session.get(CatalogEntry, target_id) if target_id else None
+    action = "update" if target else "conflict"
+    message = item.message
+    payload_data = patch
+    payload_extra = {}
+    if not target_id:
+        action = "conflict"
+        message = "UUID Lab cible manquant ; aucune création autorisée."
+    elif target is None:
+        action = "conflict"
+        message = "Fiche cible introuvable ; aucune création autorisée."
+    elif target_id_counts[target_id] > 1:
+        action = "conflict"
+        message = "UUID Lab dupliqué dans ce lot ; arbitrage manuel requis."
+    elif target.entry_type != patch.get("entry_type"):
+        action = "conflict"
+        message = "Le type de fiche ne correspond pas à la cible UUID."
+    elif patch.get("correction_error"):
+        action = "conflict"
+        message = patch["correction_error"]
+    else:
+        try:
+            payload_data, before = merge_catalog_correction(target, patch)
+            payload_extra = {
+                "correction_patch": json_safe(patch),
+                "correction_before": json_safe(before),
+            }
+        except ValueError as error:
+            action = "conflict"
+            message = str(error)
+    return {
+        "row_number": item.row_number,
+        "action": action,
+        "target_type": "catalog_entry",
+        "target_id": target.id if target else None,
+        "source_key": target.source_key if target else item.source_key,
+        "payload": {"data": json_safe(payload_data), **payload_extra},
+        "message": message,
+    }
+
+
 def classify_items(items):
     batch_keys = {item.source_key for item in items}
     source_key_counts = Counter(item.source_key for item in items if item.source_key)
+    correction_target_id_counts = Counter(
+        item.data.get("correction_target_id")
+        for item in items
+        if is_catalog_correction(item.data) and item.data.get("correction_target_id")
+    )
     classified = []
     for item in items:
+        if is_catalog_correction(item.data):
+            classified.append(classify_catalog_correction(item, correction_target_id_counts))
+            continue
         duplicate_source = bool(item.source_key) and source_key_counts[item.source_key] > 1
         model = TARGET_MODELS[item.target_type]
         target = by_source_key(model, item.source_key)
@@ -301,6 +395,21 @@ def apply_order(row, data, actor_id=None):
 
 def apply_row(row, actor_id=None):
     data = row.payload.get("data") or {}
+    correction = is_catalog_correction(data)
+    if correction:
+        target_id = data.get("correction_target_id") or ""
+        target = db.session.get(CatalogEntry, target_id) if target_id else None
+        if (
+            row.target_type != "catalog_entry"
+            or row.action != "update"
+            or not target_id
+            or row.target_id != target_id
+            or target is None
+            or row.source_key != target.source_key
+        ):
+            raise ValueError(
+                "La cible UUID de la correction a changé ; nouvelle prévisualisation requise."
+            )
     if row.target_type == "order":
         return apply_order(row, data, actor_id=actor_id)
     if row.target_type == "protocol" and row.action == "create" and data.get("version"):
@@ -334,7 +443,14 @@ def apply_row(row, actor_id=None):
             target.attributes = data.get("attributes") or {}
         else:
             update_catalog(target, data)
-        if row.action == "create" or not target.source_key:
+            if correction:
+                for field in data.get("clear_fields") or []:
+                    setattr(target, field, "")
+                attributes = dict(target.attributes or {})
+                for key in data.get("clear_attributes") or []:
+                    attributes.pop(key, None)
+                target.attributes = attributes
+        if row.action == "create" or (not target.source_key and not correction):
             target.source_key = row.source_key
     elif row.target_type == "storage_location":
         values = model_values(
@@ -442,12 +558,15 @@ def apply_row(row, actor_id=None):
 
 
 def apply_batch(batch, actor_id=None):
+    from .import_review import assert_batch_ready
+
     rows = sorted(
         batch.rows,
         key=lambda row: (APPLY_PRIORITY.get(row.target_type, 99), row.row_number, row.id),
     )
+    assert_batch_ready(batch)
     for row in rows:
-        if row.action not in {"create", "update"}:
+        if row.review_status == "ignored" or row.action not in {"create", "update"}:
             continue
         target = apply_row(row, actor_id=actor_id)
         row.target_id = target.id

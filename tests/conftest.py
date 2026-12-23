@@ -2,6 +2,7 @@ import pytest
 
 from app import create_app
 from app.extensions import db
+from app.import_review import classify_excel_items
 from app.import_service import classify_items
 from app.importers import parse_import
 from app.models import ImportBatch, ImportRow, User
@@ -103,11 +104,13 @@ def viewer_token(api_token_factory):
 
 @pytest.fixture
 def batch_factory(app):
-    def create(profile, path, email=USERS["admin"]):
+    def create(profile, path, email=USERS["admin"], manual_review=False):
         with app.app_context():
             user = db.session.scalar(db.select(User).where(User.email == email))
             items, warnings = parse_import(profile, path)
-            classified = classify_items(items)
+            classified = (
+                classify_excel_items(items, profile) if manual_review else classify_items(items)
+            )
             batch = ImportBatch(
                 filename=path.name,
                 profile=profile,

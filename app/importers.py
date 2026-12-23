@@ -1,12 +1,21 @@
 import hashlib
+import json
 import re
+import uuid
 from collections import Counter, OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from openpyxl import load_workbook
 
-from .schemas import entry_type_for_category, is_cg_user
+from .schemas import (
+    CORRECTION_PROFILE,
+    CORRECTION_SHEET,
+    ENTRY_TYPES,
+    entry_type_for_category,
+    is_cg_user,
+    parse_expense_category,
+)
 from .utils import (
     clean_text,
     clean_url,
@@ -26,6 +35,7 @@ class ImportItem:
     data: dict
     message: str = ""
     related: list = field(default_factory=list)
+    source_sheet: str = ""
 
 
 def hashed_key(profile, *parts):
@@ -609,6 +619,7 @@ def parse_orders_cg(workbook):
             "received": column("Reçu le"),
             "notes": column("Remarques"),
             "grant": column("Budget"),
+            "expense": column("Type de dépense", "Catégorie de dépense"),
         }
 
         def value(row, key, multiline=False, *, ws=ws, columns=columns):
@@ -628,6 +639,13 @@ def parse_orders_cg(workbook):
             code = value(row, "code")
             number = value(row, "number")
             supplier = value(row, "supplier")
+            raw_expense_category = value(row, "expense")
+            try:
+                expense_category = parse_expense_category(raw_expense_category)
+                expense_category_error = False
+            except ValueError:
+                expense_category = ""
+                expense_category_error = True
             group_key = (year, code, number, supplier)
             if not code and not number:
                 group_key = (*group_key, row)
@@ -646,12 +664,31 @@ def parse_orders_cg(workbook):
                         "declared_total": decimal_string(value(row, "price")),
                         "notes": value(row, "notes", multiline=True),
                         "grant_reference": value(row, "grant"),
+                        "expense_category": expense_category,
+                        "source_expense_category": raw_expense_category,
+                        "expense_category_error": expense_category_error,
                         "lines": [],
                         "admin_info": {},
                     },
                 }
             group = groups[group_key]
             data = group["data"]
+            if raw_expense_category:
+                previous_raw = data["source_expense_category"]
+                if not previous_raw:
+                    data["source_expense_category"] = raw_expense_category
+                    data["expense_category"] = expense_category
+                    data["expense_category_error"] = expense_category_error
+                elif (
+                    expense_category_error
+                    or data["expense_category_error"]
+                    or expense_category != data["expense_category"]
+                ):
+                    data["expense_category"] = ""
+                    data["expense_category_error"] = True
+                    data["source_expense_category"] = " | ".join(
+                        dict.fromkeys((previous_raw, raw_expense_category))
+                    )
             new_total = decimal_string(value(row, "price"))
             if new_total and data["declared_total"] and new_total != data["declared_total"]:
                 warnings.append(
@@ -715,6 +752,9 @@ def parse_order_admin(workbook):
             "declared_total": total,
             "notes": multiline_text(ws.cell(row, 9).value),
             "grant_reference": "",
+            "expense_category": "",
+            "source_expense_category": "",
+            "expense_category_error": False,
             "lines": [
                 {
                     "product_name": name,
@@ -751,7 +791,119 @@ def parse_order_admin(workbook):
     return items, warnings
 
 
+CORRECTION_OPTIONAL_FIELDS = {
+    "aliases": multiline_text,
+    "category": clean_text,
+    "supplier": clean_text,
+    "supplier_ref": clean_text,
+    "manufacturer": clean_text,
+    "manufacturer_ref": clean_text,
+    "catalog_url": clean_text,
+    "benchling_url": clean_text,
+    "legacy_location": clean_text,
+    "notes": multiline_text,
+}
+CORRECTION_CLEARABLE_FIELDS = set(CORRECTION_OPTIONAL_FIELDS)
+
+
+def correction_list(value):
+    return [part for part in re.split(r"[\s,;]+", multiline_text(value)) if part]
+
+
+def parse_catalog_corrections(workbook):
+    ws = worksheet(workbook, CORRECTION_SHEET)
+    headers = {}
+    for column in range(1, ws.max_column + 1):
+        header = clean_text(ws.cell(1, column).value)
+        if not header:
+            continue
+        if header in headers:
+            raise ValueError(f"Colonne dupliquée dans « {CORRECTION_SHEET} » : {header}.")
+        headers[header] = column
+    missing = {"id", "entry_type", "name"} - set(headers)
+    if missing:
+        raise ValueError("Colonnes obligatoires manquantes : " + ", ".join(sorted(missing)) + ".")
+
+    def raw(row, header):
+        column = headers.get(header)
+        return ws.cell(row, column).value if column else None
+
+    items = []
+    for row in range(2, ws.max_row + 1):
+        if not any(clean_text(ws.cell(row, column).value) for column in headers.values()):
+            continue
+        errors = []
+        target_id = clean_text(raw(row, "id"))
+        if not target_id:
+            errors.append("UUID Lab obligatoire manquant.")
+        else:
+            try:
+                target_id = str(uuid.UUID(target_id))
+            except (ValueError, AttributeError):
+                errors.append("UUID Lab invalide.")
+        entry_type = clean_text(raw(row, "entry_type"))
+        if entry_type not in ENTRY_TYPES:
+            errors.append("Type de fiche inconnu.")
+        name = clean_text(raw(row, "name"))
+        if not name:
+            errors.append("Nom obligatoire manquant.")
+        data = catalog_data(entry_type, name)
+        data["correction_profile"] = CORRECTION_PROFILE
+        data["correction_target_id"] = target_id
+        for field_name, cleaner in CORRECTION_OPTIONAL_FIELDS.items():
+            value = cleaner(raw(row, field_name))
+            if value:
+                data[field_name] = value
+        raw_attributes = clean_text(raw(row, "attributes_json"))
+        attributes = {}
+        if raw_attributes:
+            try:
+                attributes = json.loads(raw_attributes)
+                if not isinstance(attributes, dict):
+                    raise ValueError("attributes_json doit être un objet JSON.")
+            except (json.JSONDecodeError, ValueError) as error:
+                errors.append(f"attributes_json invalide : {error}")
+                attributes = {}
+        for key, value in list(attributes.items()):
+            if not clean_text(key) or isinstance(value, dict | list):
+                errors.append("Attribut JSON invalide : " + clean_text(key) + ".")
+                attributes.pop(key, None)
+            elif isinstance(value, str):
+                attributes[key] = clean_text(value)
+        data["attributes"] = {
+            key: value for key, value in attributes.items() if value not in (None, "", [])
+        }
+        clear_fields = correction_list(raw(row, "clear_fields"))
+        clear_attributes = correction_list(raw(row, "clear_attributes"))
+        unknown_clear = set(clear_fields) - CORRECTION_CLEARABLE_FIELDS
+        if unknown_clear:
+            errors.append(
+                "Effacement de champ interdit : " + ", ".join(sorted(unknown_clear)) + "."
+            )
+        for field_name in set(clear_fields) & set(CORRECTION_OPTIONAL_FIELDS):
+            if data.get(field_name):
+                errors.append(f"Champ {field_name} à la fois modifié et effacé.")
+        for key in clear_attributes:
+            if key in data["attributes"]:
+                errors.append(f"Attribut {key} à la fois modifié et effacé.")
+        data["clear_fields"] = sorted(set(clear_fields))
+        data["clear_attributes"] = sorted(set(clear_attributes))
+        if errors:
+            data["correction_error"] = " ".join(dict.fromkeys(errors))
+        items.append(
+            ImportItem(
+                "catalog_entry",
+                hashed_key(CORRECTION_PROFILE, row, target_id),
+                row,
+                data,
+                data.get("correction_error", ""),
+            )
+        )
+    return items, []
+
+
 PARSERS = {
+    CORRECTION_PROFILE: parse_catalog_corrections,
     "products_cg": parse_products_cg,
     "antibodies": parse_antibodies,
     "plasmids": parse_plasmids,
@@ -771,4 +923,24 @@ def parse_import(profile, path):
     items, warnings = PARSERS[profile](workbook)
     if not items:
         raise ValueError("Aucune ligne exploitable trouvée avec ce profil.")
+    for item in items:
+        if profile == CORRECTION_PROFILE:
+            item.source_sheet = CORRECTION_SHEET
+        elif profile == "products_cg":
+            item.source_sheet = "Produits CG"
+        elif profile == "antibodies":
+            item.source_sheet = "Antibodies"
+        elif profile == "plasmids":
+            item.source_sheet = "Feuil1"
+        elif profile == "order_admin":
+            item.source_sheet = "Feuille 1"
+        elif profile == "orders_cg":
+            item.source_sheet = str(item.data.get("year") or "")
+        elif profile == "cell_lines":
+            if item.target_type == "catalog_entry":
+                item.source_sheet = "Cell lines"
+            elif item.target_type == "protocol":
+                item.source_sheet = "Media"
+            else:
+                item.source_sheet = "-80°C"
     return items, warnings
