@@ -134,10 +134,52 @@ class CatalogEntry(db.Model):
     )
     order_lines = db.relationship("OrderLine", back_populates="catalog_entry")
     protocols = db.relationship("Protocol", secondary=protocol_entries, back_populates="entries")
+    tags = db.relationship(
+        "CatalogTag",
+        back_populates="catalog_entry",
+        cascade="all, delete-orphan",
+        order_by="CatalogTag.created_at",
+        lazy="selectin",
+    )
 
     @property
     def display_type(self):
         return self.entry_type.replace("_", " ").capitalize()
+
+
+class CatalogTag(db.Model):
+    __tablename__ = "catalog_tags"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "catalog_entry_id",
+            "author_id",
+            "text",
+            name="uq_catalog_tags_entry_author_text",
+        ),
+    )
+
+    id = db.Column(db.String(36), primary_key=True, default=uuid_str)
+    catalog_entry_id = db.Column(
+        db.String(36), db.ForeignKey("catalog_entries.id"), nullable=False, index=True
+    )
+    author_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    text = db.Column(db.String(120), nullable=False)
+    color = db.Column(db.String(20), nullable=False, default="slate")
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+    catalog_entry = db.relationship("CatalogEntry", back_populates="tags")
+    author = db.relationship("User", lazy="joined")
+
+    @property
+    def author_initials(self):
+        parts = self.author.name.split()
+        if not parts:
+            return "?"
+        initials = parts[0][0]
+        if len(parts) > 1:
+            initials += parts[-1][0]
+        return initials.upper()
 
 
 class StorageLocation(db.Model):

@@ -1,0 +1,1 @@
+<a class="tag-badge tag-color-{{ tag_color_key(tag.color) }}" href="{{ url_for('main.dashboard', tag=tag.text) }}" title="{{ tag.text }} · {{ tag.author.name }}"><span>{{ tag.text }}</span><span class="tag-author-initials" aria-hidden="true">{{ tag.author_initials }}</span><span class="sr-only">{{ tag.author.name }}</span></a>

@@ -3,7 +3,7 @@ from flask_login import current_user
 
 from ..extensions import db
 from ..models import CatalogEntry, ImportBatch, PhysicalUnit
-from ..search import catalog_search_condition
+from ..search import apply_catalog_filters
 from ..security import viewer_required
 from ..utils import clean_text
 
@@ -15,11 +15,16 @@ bp = Blueprint("main", __name__)
 def dashboard():
     query = clean_text(request.args.get("q", ""))
     entry_type = clean_text(request.args.get("type", ""))
-    statement = db.select(CatalogEntry)
-    if entry_type:
-        statement = statement.where(CatalogEntry.entry_type == entry_type)
-    if query:
-        statement = statement.where(catalog_search_condition(query))
+    tag_filter = request.args.get("tag", "").strip()
+    mine_only = request.args.get("mine") == "1"
+    statement = apply_catalog_filters(
+        db.select(CatalogEntry),
+        query=query,
+        entry_type=entry_type,
+        tag_filter=tag_filter,
+        mine_only=mine_only,
+        user_id=current_user.id,
+    )
     entries = db.session.scalars(statement.order_by(CatalogEntry.updated_at.desc()).limit(50)).all()
     counts = {
         row.entry_type: row.count
@@ -41,6 +46,8 @@ def dashboard():
         counts=counts,
         query=query,
         entry_type=entry_type,
+        tag_filter=tag_filter,
+        mine_only=mine_only,
         pending_imports=pending_imports,
         unit_count=unit_count,
     )

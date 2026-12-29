@@ -119,8 +119,8 @@
         }
       });
       input.addEventListener("compositionend", schedule);
-      form.querySelectorAll("select").forEach((select) => {
-        select.addEventListener("change", submit);
+      form.querySelectorAll("select, input[type='checkbox']").forEach((input) => {
+        input.addEventListener("change", submit);
       });
       form.addEventListener("submit", () => {
         window.clearTimeout(timer);

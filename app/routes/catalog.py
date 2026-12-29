@@ -1,16 +1,22 @@
 from copy import deepcopy
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import or_
 
 from ..categories import category_suggestions, category_variant
 from ..extensions import db
 from ..i18n import localized_attribute_fields
-from ..models import CatalogEntry, PhysicalUnit, Protocol, StorageLocation
+from ..models import CatalogEntry, CatalogTag, PhysicalUnit, Protocol, StorageLocation
 from ..schemas import ATTRIBUTE_FIELDS, ENTRY_TYPES, validate_catalog_data
-from ..search import catalog_search_condition
+from ..search import apply_catalog_filters
 from ..security import admin_required, editor_required, viewer_required
+from ..tags import (
+    ensure_unique_tag,
+    own_tag_suggestions,
+    validate_tag_color,
+    validate_tag_text,
+)
 from ..utils import clean_text, multiline_text, normalize_key, parse_date_value, record_audit
 
 bp = Blueprint("catalog", __name__, url_prefix="/catalog")
@@ -76,17 +82,27 @@ def flash_category_variant(variant):
 def list_entries():
     query = clean_text(request.args.get("q", ""))
     entry_type = clean_text(request.args.get("type", ""))
+    tag_filter = request.args.get("tag", "").strip()
+    mine_only = request.args.get("mine") == "1"
     page = max(request.args.get("page", 1, type=int), 1)
-    statement = db.select(CatalogEntry)
-    if entry_type:
-        statement = statement.where(CatalogEntry.entry_type == entry_type)
-    if query:
-        statement = statement.where(catalog_search_condition(query))
+    statement = apply_catalog_filters(
+        db.select(CatalogEntry),
+        query=query,
+        entry_type=entry_type,
+        tag_filter=tag_filter,
+        mine_only=mine_only,
+        user_id=current_user.id,
+    )
     pagination = db.paginate(
         statement.order_by(CatalogEntry.name), page=page, per_page=50, error_out=False
     )
     return render_template(
-        "catalog/list.html", pagination=pagination, query=query, entry_type=entry_type
+        "catalog/list.html",
+        pagination=pagination,
+        query=query,
+        entry_type=entry_type,
+        tag_filter=tag_filter,
+        mine_only=mine_only,
     )
 
 
@@ -123,7 +139,10 @@ def create_entry():
 def detail_entry(entry_id):
     entry = entry_or_404(entry_id)
     return render_template(
-        "catalog/detail.html", entry=entry, attribute_fields=localized_attribute_fields()
+        "catalog/detail.html",
+        entry=entry,
+        attribute_fields=localized_attribute_fields(),
+        own_tag_suggestions=own_tag_suggestions(current_user.id),
     )
 
 
@@ -185,8 +204,96 @@ def edit_entry(entry_id):
         entry=entry,
         attribute_fields=localized_attribute_fields(),
         category_suggestions=category_suggestions(),
+        own_tag_suggestions=own_tag_suggestions(current_user.id),
         protocols=db.session.scalars(db.select(Protocol).order_by(Protocol.title)).all(),
     )
+
+
+def tag_redirect(entry_id):
+    edit_url = url_for("catalog.edit_entry", entry_id=entry_id)
+    if request.form.get("next") == edit_url:
+        return redirect(edit_url)
+    return redirect(url_for("catalog.detail_entry", entry_id=entry_id))
+
+
+def owned_tag_or_404(tag_id):
+    tag = db.get_or_404(CatalogTag, tag_id)
+    if tag.author_id != current_user.id:
+        abort(403)
+    return tag
+
+
+@bp.post("/<entry_id>/tags")
+@viewer_required
+def create_tag(entry_id):
+    entry = entry_or_404(entry_id)
+    try:
+        text = validate_tag_text(request.form.get("text"))
+        color = validate_tag_color(request.form.get("color"), current_user)
+        ensure_unique_tag(entry.id, current_user.id, text)
+        tag = CatalogTag(
+            catalog_entry_id=entry.id,
+            author_id=current_user.id,
+            text=text,
+            color=color,
+        )
+        db.session.add(tag)
+        db.session.flush()
+        record_audit(
+            "catalog_tag.create",
+            "catalog_entry",
+            entry.id,
+            {"tag_id": tag.id, "text": tag.text, "color": tag.color},
+        )
+        db.session.commit()
+        flash("Tag ajouté.", "success")
+    except ValueError as error:
+        db.session.rollback()
+        flash(str(error), "error")
+    return tag_redirect(entry_id)
+
+
+@bp.post("/tags/<tag_id>/edit")
+@viewer_required
+def edit_tag(tag_id):
+    tag = owned_tag_or_404(tag_id)
+    entry_id = tag.catalog_entry_id
+    try:
+        text = validate_tag_text(request.form.get("text"))
+        color = validate_tag_color(request.form.get("color"), current_user)
+        ensure_unique_tag(entry_id, current_user.id, text, exclude_id=tag.id)
+        before = {"text": tag.text, "color": tag.color}
+        tag.text = text
+        tag.color = color
+        record_audit(
+            "catalog_tag.update",
+            "catalog_entry",
+            entry_id,
+            {"tag_id": tag.id, "before": before, "after": {"text": text, "color": color}},
+        )
+        db.session.commit()
+        flash("Tag mis à jour.", "success")
+    except ValueError as error:
+        db.session.rollback()
+        flash(str(error), "error")
+    return tag_redirect(entry_id)
+
+
+@bp.post("/tags/<tag_id>/delete")
+@viewer_required
+def delete_tag(tag_id):
+    tag = owned_tag_or_404(tag_id)
+    entry_id = tag.catalog_entry_id
+    record_audit(
+        "catalog_tag.delete",
+        "catalog_entry",
+        entry_id,
+        {"tag_id": tag.id, "text": tag.text, "color": tag.color},
+    )
+    db.session.delete(tag)
+    db.session.commit()
+    flash("Tag supprimé.", "success")
+    return tag_redirect(entry_id)
 
 
 @bp.route("/<entry_id>/units/new", methods=["GET", "POST"])

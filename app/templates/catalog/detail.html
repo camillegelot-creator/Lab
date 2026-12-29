@@ -23,6 +23,7 @@
 </dl>
 <details><summary>Attributs structurés bruts</summary><pre>{{ entry.attributes|tojson(indent=2) }}</pre></details>
 </div>
+{% include "catalog/_tags.html" %}
 <h2>Unités physiques ({{ entry.units|length }})</h2>
 <div class="table-wrap"><table><thead><tr><th>Label</th><th>Emplacement</th><th>Position</th><th>Quantité</th><th>Lot / péremption</th><th>Statut</th><th></th></tr></thead><tbody>
 {% for unit in entry.units %}<tr><td>{{ unit.label or unit.legacy_name or '—' }}</td><td>{{ unit.storage_location.full_name if unit.storage_location else unit.legacy_location }}</td><td>{{ unit.position or '—' }}</td><td>{{ unit.quantity }} {{ unit.unit }}</td><td>{{ unit.lot or '—' }}{% if unit.expiry_date %}<br>{{ unit.expiry_date|datefr }}{% endif %}</td><td><span class="badge {{ unit.status|tr }}">{{ unit.status|tr }}</span></td><td>{% if current_user.role in ['admin', 'editor'] %}<a href="{{ url_for('catalog.edit_unit', unit_id=unit.id) }}">Modifier</a>{% endif %}</td></tr>{% else %}<tr><td colspan="7" class="empty">Aucune unité.</td></tr>{% endfor %}

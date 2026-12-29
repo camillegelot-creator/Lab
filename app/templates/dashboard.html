@@ -16,7 +16,7 @@
 </section>
 <section class="stats-grid" aria-label="Statistiques">
   {% for key, meta in entry_types.items() %}
-  <a class="stat-card {{ key.replace('_', '-') }}" href="{{ url_for('main.dashboard', type=key, q=query) }}" {% if entry_type == key %}aria-current="true"{% endif %}>
+  <a class="stat-card {{ key.replace('_', '-') }}" href="{{ url_for('main.dashboard', type=key, q=query, tag=tag_filter or none, mine=1 if mine_only else none) }}" {% if entry_type == key %}aria-current="true"{% endif %}>
     <span class="stat-icon">{{ icon(type_icons[key]) }}</span>
     <span class="stat-label">{{ stat_labels[key]|tr }}</span>
     <strong>{{ counts.get(key, 0) }}</strong>
@@ -44,20 +44,21 @@
     <label class="sr-only" for="q">Rechercher dans le laboratoire</label>
     <div class="search-box">
       {{ icon('search') }}
-      <input id="q" name="q" value="{{ query }}" placeholder="Rechercher un produit, un anticorps, un plasmide, une lignée cellulaire…" data-search-input autocomplete="off">
+      <input id="q" name="q" value="{{ query }}" placeholder="Rechercher un nom, un alias, un tag…" data-search-input autocomplete="off">
       <span class="instant-label">Instantanée</span>
     </div>
     <div class="chip-row" role="group" aria-label="Filtrer par type">
-      <a class="chip {{ 'active' if not entry_type else '' }}" href="{{ url_for('main.dashboard', q=query) }}" {% if not entry_type %}aria-current="true"{% endif %}>Tous</a>
+      <a class="chip {{ 'active' if not entry_type else '' }}" href="{{ url_for('main.dashboard', q=query, tag=tag_filter or none, mine=1 if mine_only else none) }}" {% if not entry_type %}aria-current="true"{% endif %}>Tous</a>
       {% for key, meta in entry_types.items() %}
-      <a class="chip {{ 'active' if entry_type == key else '' }}" href="{{ url_for('main.dashboard', type=key, q=query) }}" {% if entry_type == key %}aria-current="true"{% endif %}>{{ type_plural[key]|tr }}</a>
+      <a class="chip {{ 'active' if entry_type == key else '' }}" href="{{ url_for('main.dashboard', type=key, q=query, tag=tag_filter or none, mine=1 if mine_only else none) }}" {% if entry_type == key %}aria-current="true"{% endif %}>{{ type_plural[key]|tr }}</a>
       {% endfor %}
     </div>
+    {% include "catalog/_tag_filters.html" %}
     <div class="search-actions">
       <span id="result-count" aria-live="polite">{{ entries|length }} {{ _('fiche') if entries|length == 1 else _('fiches') }}</span>
       <a class="button secondary" href="{{ url_for('exports.catalog_csv', q=query, type=entry_type) }}" data-toast-message="{{ _('Export CSV demandé.') }}">{{ icon('download') }}<span>Exporter CSV</span></a>
     </div>
-    <button type="submit" class="button primary search-submit">{{ icon('search') }}<span>Rechercher</span></button>
+    <button type="submit" class="button primary search-submit">{{ icon('search') }}<span>Filtrer</span></button>
   </form>
   <div class="search-skeleton" data-search-skeleton aria-hidden="true" hidden><span></span><span></span><span></span></div>
 </section>
@@ -72,7 +73,7 @@
       <tbody>
       {% for entry in entries %}
       <tr class="result-row">
-        <td><a class="entry-name" href="{{ url_for('catalog.detail_entry', entry_id=entry.id) }}">{{ entry.name }}</a>{% if entry.aliases %}<span class="entry-alias">{{ entry.aliases }}</span>{% endif %}</td>
+        <td><a class="entry-name" href="{{ url_for('catalog.detail_entry', entry_id=entry.id) }}">{{ entry.name }}</a>{% if entry.aliases %}<span class="entry-alias">{{ entry.aliases }}</span>{% endif %}{% if entry.tags %}<div class="tag-list tag-list-compact">{% include "catalog/_tag_badges.html" %}</div>{% endif %}</td>
         <td><span class="type-badge {{ entry.entry_type.replace('_', '-') }}">{{ entry_types[entry.entry_type].label }}</span></td>
         <td>
           <span>{{ entry.supplier or '—' }}</span>

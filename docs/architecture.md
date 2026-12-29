@@ -10,6 +10,7 @@ Le socle couvre les produits, anticorps, plasmides, lignées cellulaires, tubes 
 
 - **User** : compte nominatif et rôle `admin`, `editor` ou `viewer` ;
 - **CatalogEntry** : produit, anticorps, plasmide ou lignée ;
+- **CatalogTag** : tag libre rattaché à une fiche, avec auteur, texte et couleur ;
 - **PhysicalUnit** : tube, fiole ou stock physique rattaché à une entrée ;
 - **StorageLocation** : pièce, congélateur, rack, boîte et position ;
 - **Order / OrderLine** : historique et liens catalogue ;
@@ -25,7 +26,11 @@ Chaque fiche possède un identifiant interne stable. `CMD001` seul n’identifie
 
 Les catégories restent en texte libre pendant la phase d’observation. Le formulaire propose les libellés déjà utilisés sans imposer de choix et signale les variantes sans bloquer l’enregistrement. La page administrateur `/admin/categories` présente un inventaire en lecture seule des variantes, de leurs volumes et des fiches sans catégorie. Lorsqu’un administrateur aura validé un référentiel stable, une évolution séparée pourra remplacer la saisie libre par une liste contrôlée, après prévisualisation des correspondances.
 
-Le type reste choisi parmi les quatre valeurs fixes. Seuls les administrateurs peuvent le changer dans le formulaire de modification, après confirmation explicite. Les unités, commandes et protocoles conservent leur lien vers le même identifiant de fiche. Les attributs propres à l’ancien type sont remplacés par ceux du nouveau type, mais leur ancien état et le changement de type sont conservés dans le journal d’audit. Les imports et l’agent continuent de bloquer toute discordance de type non validée.
+Les tags sont indépendants des catégories. Chaque `CatalogTag` appartient à une fiche et à un auteur ; une contrainte d’unicité interdit uniquement le doublon exact du même auteur sur la même fiche. Le texte conserve ses espaces internes et sa casse. Tous les utilisateurs authentifiés voient tous les tags, mais les routes vérifient la propriété avant toute modification ou suppression, sans exception administrateur. Les viewers peuvent gérer leurs propres tags sans pouvoir modifier les autres champs du catalogue. La couleur est choisie dans une palette fixe à contraste accessible ; la couleur par défaut est dérivée de manière stable de l’utilisateur.
+
+La recherche catalogue utilise une sous-requête `EXISTS` sur les tags, sans dupliquer les fiches. Le filtre de tag compare le texte exact afin de ne fusionner aucune variante. « Mes tags uniquement » ajoute la condition d’auteur dans la même sous-requête et se combine avec la recherche et le Type. Les badges affichent les initiales de l’auteur et appliquent le filtre de tag au clic.
+
+Le type reste choisi parmi les quatre valeurs fixes. Seuls les administrateurs peuvent le changer dans le formulaire de modification, après confirmation explicite. Les unités, commandes, protocoles et tags conservent leur lien vers le même identifiant de fiche, indépendamment de la Catégorie. Les attributs propres à l’ancien type sont remplacés par ceux du nouveau type, mais leur ancien état et le changement de type sont conservés dans le journal d’audit. Les imports et l’agent continuent de bloquer toute discordance de type non validée.
 
 ## 3. Imports Excel
 

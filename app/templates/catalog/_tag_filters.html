@@ -1,0 +1,5 @@
+{% if tag_filter %}<input type="hidden" name="tag" value="{{ tag_filter }}">{% endif %}
+<div class="tag-filter-row">
+  <label class="tag-mine-filter"><input type="checkbox" name="mine" value="1" {% if mine_only %}checked{% endif %}><span>Mes tags uniquement</span></label>
+  {% if tag_filter %}<span class="tag-filter-active">Tag actif : {{ tag_filter }}<a href="{{ url_for(request.endpoint, q=query, type=entry_type, mine=1 if mine_only else none) }}">Retirer le filtre</a></span>{% endif %}
+</div>

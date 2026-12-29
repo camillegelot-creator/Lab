@@ -9,6 +9,7 @@ Offrir une recherche et des fiches communes pour les produits, anticorps, plasmi
 ## Fonctionnalités
 
 - catalogue des produits, anticorps, plasmides et lignées, avec recherche élargie aux références et identifiants historiques ou de banque ;
+- tags libres par fiche, avec auteur, initiales, couleur accessible, recherche et filtre « Mes tags uniquement » ;
 - tubes, fioles, stocks et positions hiérarchiques, dont les boîtes 9 × 9 à −80 °C ;
 - commandes filtrées sur les lignes CG/Cam/Camille/CamilleGelot et classées en frais de mission, fonctionnement ou prestations ;
 - liste partagée de suggestions d’amélioration pour toute l’équipe ;
@@ -78,6 +79,16 @@ Chaque import suit : lecture → classement → prévisualisation → revue des 
 Le profil `catalog_corrections` utilise la feuille `À réimporter` pour modifier uniquement des fiches existantes par UUID Lab, sans création, scission ou changement de cible. Les feuilles `À vérifier manuellement` et `Journal` sont ignorées par l’import. Les effacements exigent les colonnes explicites `clear_fields` ou `clear_attributes`. Les liens Benchling sont réservés aux plasmides.
 
 Voir [docs/imports.md](docs/imports.md) pour les formats et les règles de rapprochement.
+
+## Tags
+
+Chaque fiche peut porter plusieurs tags libres, par exemple « Manip PCR ». Tous les utilisateurs les voient sur la fiche et dans les résultats, avec la couleur et les initiales de leur auteur. Chacun gère uniquement ses propres tags : les viewers peuvent ainsi taguer sans obtenir le droit de modifier les autres champs du catalogue, et un administrateur ne peut pas modifier les tags des autres.
+
+Seuls les espaces aux extrémités du texte sont retirés, avec une limite de 120 caractères. Un même auteur ne peut pas répéter exactement le même tag sur une fiche ; les autres auteurs et les autres fiches peuvent réutiliser ce texte. La couleur se choisit dans une palette fixe à contraste accessible, avec une couleur par défaut stable propre à chaque utilisateur.
+
+La recherche inclut les tags. Un clic sur un badge applique un filtre de texte exact, et « Mes tags uniquement » se combine avec ce filtre, la recherche et le Type. Les formulaires d’ajout, de modification, de suppression et de filtrage fonctionnent sans JavaScript ; l’autocomplétion propose uniquement les tags de l’utilisateur connecté.
+
+Les tags ne sont ni nettoyés, ni fusionnés, ni ajoutés au référentiel des catégories. Un administrateur peut réutiliser manuellement leur texte dans le champ Catégorie si un usage devient collectif. Ils restent attachés à la fiche lors d’un changement de Type et ne modifient pas sa Catégorie.
 
 ## Comptes API et agent
 

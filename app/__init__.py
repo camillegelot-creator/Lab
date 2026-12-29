@@ -3,6 +3,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from flask import Flask, g, render_template, request
+from flask_login import current_user
 
 from .extensions import csrf, db, login_manager, migrate
 from .i18n import (
@@ -14,6 +15,7 @@ from .i18n import (
     translate_text,
 )
 from .schemas import ENTRY_TYPES, EXPENSE_CATEGORIES, IMPORT_PROFILES
+from .tags import TAG_COLORS, default_tag_color, tag_color_key
 
 
 def env_bool(name, default=False):
@@ -143,6 +145,12 @@ def create_app(test_config=None):
                 key: translate_text(label) for key, label in EXPENSE_CATEGORIES.items()
             },
             "import_profiles": import_profiles,
+            "tag_colors": {
+                key: {**meta, "label": translate_text(meta["label"])}
+                for key, meta in TAG_COLORS.items()
+            },
+            "default_tag_color": default_tag_color(current_user),
+            "tag_color_key": tag_color_key,
             "locale": g.locale,
         }
 

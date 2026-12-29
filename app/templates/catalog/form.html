@@ -70,6 +70,7 @@
 </div>
 <div class="actions" style="margin-top:20px"><button type="submit">Enregistrer</button><a class="button secondary" href="{{ url_for('catalog.detail_entry', entry_id=entry.id) if entry else url_for('catalog.list_entries') }}">Annuler</a></div>
 </form>
+{% if entry %}{% include "catalog/_tags.html" %}{% endif %}
 {% if not entry or current_user.role == 'admin' %}
 <script>
 const typeSelector = document.getElementById('entry_type');
