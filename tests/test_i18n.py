@@ -168,6 +168,12 @@ def test_english_flash_message_is_translated(admin_client):
 
 def test_static_template_texts_have_english_translations():
     ignored = {
+        '" data-label-close="',
+        '" data-toast-message="',
+        '" hidden>',
+        '" href="',
+        '" role="',
+        'Z" title="',
         '" disabled>',
         '" name="',
         '" rel="noopener noreferrer">',
@@ -179,6 +185,8 @@ def test_static_template_texts_have_english_translations():
         "9x9",
         "A1, B2…",
         "Agent — Alice",
+        'aria-current="page"',
+        'aria-current="true"',
         "Benchling",
         "EN",
         "FR",

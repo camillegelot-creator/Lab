@@ -1,26 +1,28 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Catalogue{% endblock %}
 {% block content %}
 <div class="toolbar">
   <div><h1>Catalogue</h1><p class="muted">{{ pagination.total }} {{ _('fiche') if pagination.total == 1 else _('fiches') }}</p></div>
-  {% if current_user.role in ['admin', 'editor'] %}<a class="button" href="{{ url_for('catalog.create_entry') }}">Nouvelle fiche</a>{% endif %}
+  {% if current_user.role in ['admin', 'editor'] %}<a class="button primary" href="{{ url_for('catalog.create_entry') }}">{{ icon('plus') }}<span>Nouvelle fiche</span></a>{% endif %}
 </div>
 <div class="card">
-<form class="search" method="get">
-  <div style="flex:2;min-width:240px"><label for="q">Recherche</label><input id="q" name="q" value="{{ query }}" placeholder="Nom, alias, référence, n° de lignée ou de banque…"></div>
-  <div><label for="type">Type</label><select id="type" name="type"><option value="">Tous</option>{% for key, meta in entry_types.items() %}<option value="{{ key }}" {% if entry_type == key %}selected{% endif %}>{{ meta.label }}</option>{% endfor %}</select></div>
-  <button type="submit">Filtrer</button>
-</form>
+  <form class="search" method="get" data-instant-search>
+    <div style="flex:2;min-width:240px"><label for="q">Recherche</label><input id="q" name="q" value="{{ query }}" placeholder="Nom, alias, référence, n° de lignée ou de banque…" data-search-input autocomplete="off"></div>
+    <div><label for="type">Type</label><select id="type" name="type"><option value="">Tous</option>{% for key, meta in entry_types.items() %}<option value="{{ key }}" {% if entry_type == key %}selected{% endif %}>{{ meta.label }}</option>{% endfor %}</select></div>
+    <button type="submit" class="search-submit">{{ icon('search') }}<span>Filtrer</span></button>
+  </form>
+  <div class="search-skeleton" data-search-skeleton aria-hidden="true" hidden><span></span><span></span><span></span></div>
 </div>
-<div class="table-wrap"><table>
+<div class="table-wrap"><table class="results-table">
 <thead><tr><th>Nom</th><th>Type / catégorie</th><th>Fournisseur</th><th>Références</th><th>Emplacement</th><th></th></tr></thead>
 <tbody>{% for entry in pagination.items %}
 <tr>
-  <td><a href="{{ url_for('catalog.detail_entry', entry_id=entry.id) }}"><strong>{{ entry.name }}</strong></a></td>
-  <td>{{ entry.display_type|tr }}{% if entry.category %}<br><span class="muted small">{{ entry.category }}</span>{% endif %}</td>
+  <td><a class="entry-name" href="{{ url_for('catalog.detail_entry', entry_id=entry.id) }}">{{ entry.name }}</a></td>
+  <td><span class="badge type-{{ entry.entry_type }}">{{ entry_types[entry.entry_type].label }}</span>{% if entry.category %}<span class="entry-alias">{{ entry.category }}</span>{% endif %}</td>
   <td>{{ entry.supplier or '—' }}</td>
-  <td>{% set legacy_reference = entry.attributes.get('legacy_id') or entry.attributes.get('bank_number') or entry.attributes.get('reference_raw') or entry.attributes.get('source_reference') %}{% if entry.supplier_ref or entry.manufacturer_ref %}{{ entry.supplier_ref or entry.manufacturer_ref }}<br>{% endif %}{% if legacy_reference %}<span class="muted small">{{ legacy_reference }}</span>{% endif %}{% if not entry.supplier_ref and not entry.manufacturer_ref and not legacy_reference %}—{% endif %}</td>
-  <td>{{ entry.legacy_location or '—' }}</td>
+  <td>{% set legacy_reference = entry.attributes.get('legacy_id') or entry.attributes.get('bank_number') or entry.attributes.get('reference_raw') or entry.attributes.get('source_reference') %}{% if entry.supplier_ref or entry.manufacturer_ref %}<span class="reference">{{ entry.supplier_ref or entry.manufacturer_ref }}</span>{% endif %}{% if legacy_reference %}<span class="reference">{{ legacy_reference }}</span>{% endif %}{% if not entry.supplier_ref and not entry.manufacturer_ref and not legacy_reference %}—{% endif %}</td>
+  <td>{% if entry.legacy_location %}<span class="legacy-location" title="{{ _('Texte historique non relié') }}">{{ icon('pin') }}<span>{{ entry.legacy_location }}</span></span>{% else %}—{% endif %}</td>
   <td>{% if current_user.role in ['admin', 'editor'] %}<a href="{{ url_for('catalog.edit_entry', entry_id=entry.id) }}">Modifier</a>{% endif %}</td>
 </tr>
 {% else %}<tr><td colspan="6" class="empty">Aucune fiche.</td></tr>{% endfor %}
