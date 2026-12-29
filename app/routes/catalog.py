@@ -1,14 +1,17 @@
+from copy import deepcopy
+
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import or_
 
+from ..categories import category_suggestions, category_variant
 from ..extensions import db
 from ..i18n import localized_attribute_fields
 from ..models import CatalogEntry, PhysicalUnit, Protocol, StorageLocation
-from ..schemas import ATTRIBUTE_FIELDS, validate_catalog_data
+from ..schemas import ATTRIBUTE_FIELDS, ENTRY_TYPES, validate_catalog_data
 from ..search import catalog_search_condition
 from ..security import admin_required, editor_required, viewer_required
-from ..utils import clean_text, multiline_text, parse_date_value, record_audit
+from ..utils import clean_text, multiline_text, normalize_key, parse_date_value, record_audit
 
 bp = Blueprint("catalog", __name__, url_prefix="/catalog")
 
@@ -63,6 +66,11 @@ def selected_protocols(form):
     return db.session.scalars(db.select(Protocol).where(Protocol.id.in_(ids))).all()
 
 
+def flash_category_variant(variant):
+    if variant:
+        flash(f"Variante de catégorie détectée : {variant}.", "warning")
+
+
 @bp.get("")
 @viewer_required
 def list_entries():
@@ -88,6 +96,7 @@ def create_entry():
     if request.method == "POST":
         try:
             data = parse_entry_form(request.form)
+            variant = category_variant(data["category"], category_suggestions())
             entry = CatalogEntry(created_by_id=current_user.id, **data)
             entry.protocols = selected_protocols(request.form)
             db.session.add(entry)
@@ -95,6 +104,7 @@ def create_entry():
             record_audit("catalog.create", "catalog_entry", entry.id, {"name": entry.name})
             db.session.commit()
             flash("Fiche créée.", "success")
+            flash_category_variant(variant)
             return redirect(url_for("catalog.detail_entry", entry_id=entry.id))
         except ValueError as error:
             db.session.rollback()
@@ -103,6 +113,7 @@ def create_entry():
         "catalog/form.html",
         entry=None,
         attribute_fields=localized_attribute_fields(),
+        category_suggestions=category_suggestions(),
         protocols=db.session.scalars(db.select(Protocol).order_by(Protocol.title)).all(),
     )
 
@@ -122,23 +133,49 @@ def edit_entry(entry_id):
     entry = entry_or_404(entry_id)
     if request.method == "POST":
         try:
+            previous_type = entry.entry_type
+            previous_attributes = deepcopy(entry.attributes)
+            previous_category_key = normalize_key(entry.category)
+            requested_type = clean_text(request.form.get("entry_type")) or previous_type
+            if requested_type not in ENTRY_TYPES:
+                raise ValueError("Type de fiche inconnu.")
+            type_changed = requested_type != previous_type
+            if type_changed and current_user.role != "admin":
+                raise ValueError("Seul un administrateur peut changer le type de fiche.")
+            if type_changed and request.form.get("confirm_type_change") != "1":
+                raise ValueError("Confirmez le changement de type avant d’enregistrer.")
             before = {
                 "name": entry.name,
                 "supplier": entry.supplier,
                 "supplier_ref": entry.supplier_ref,
                 "legacy_location": entry.legacy_location,
+                "entry_type": previous_type,
             }
-            data = parse_entry_form(request.form, entry.entry_type)
+            data = parse_entry_form(request.form, requested_type)
+            variant = ""
+            if normalize_key(data["category"]) != previous_category_key:
+                variant = category_variant(data["category"], category_suggestions())
             apply_data(entry, data)
             entry.protocols = selected_protocols(request.form)
+            details = {"before": before, "after": {key: data.get(key) for key in before}}
+            if type_changed:
+                details["previous_attributes"] = previous_attributes
             record_audit(
-                "catalog.update",
+                "catalog.type_change" if type_changed else "catalog.update",
                 "catalog_entry",
                 entry.id,
-                {"before": before, "after": {key: data.get(key) for key in before}},
+                details,
             )
             db.session.commit()
-            flash("Fiche mise à jour.", "success")
+            flash(
+                (
+                    "Fiche mise à jour et type modifié. Vérifiez les attributs de la fiche."
+                    if type_changed
+                    else "Fiche mise à jour."
+                ),
+                "success",
+            )
+            flash_category_variant(variant)
             return redirect(url_for("catalog.detail_entry", entry_id=entry.id))
         except ValueError as error:
             db.session.rollback()
@@ -147,6 +184,7 @@ def edit_entry(entry_id):
         "catalog/form.html",
         entry=entry,
         attribute_fields=localized_attribute_fields(),
+        category_suggestions=category_suggestions(),
         protocols=db.session.scalars(db.select(Protocol).order_by(Protocol.title)).all(),
     )
 

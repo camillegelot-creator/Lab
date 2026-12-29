@@ -125,6 +125,7 @@ def test_english_admin_pages_render(admin_client, app):
         f"/imports/{ids['batch']}",
         "/account/api-tokens",
         "/admin/users",
+        "/admin/categories",
         "/admin/audit",
     ]
     for url in urls:

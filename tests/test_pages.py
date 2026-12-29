@@ -41,6 +41,7 @@ def test_admin_pages_render(admin_client, app):
         "/imports",
         "/imports/new",
         "/admin/users",
+        "/admin/categories",
         "/admin/audit",
         "/exports/catalog.csv",
         "/exports/units.csv",

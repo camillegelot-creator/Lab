@@ -39,6 +39,7 @@
         {% if current_user.role == 'admin' %}
         <span class="dropdown-separator"></span>
         <span class="dropdown-label">Administration</span>
+        <a href="{{ url_for('admin.list_categories') }}">Catégories</a>
         <a href="{{ url_for('grants.list_grants') }}">Comptes & grants</a>
         <a href="{{ url_for('admin.list_users') }}">Utilisateurs</a>
         <a href="{{ url_for('admin.audit') }}">Audit</a>
@@ -68,7 +69,7 @@
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for category, message in messages %}
     <div class="toast {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">
-      {{ icon('alert' if category == 'error' else 'check', 'toast-icon') }}
+      {{ icon('alert' if category in ['error', 'warning'] else 'check', 'toast-icon') }}
       <span>{{ message|tr }}</span>
       <button type="button" class="toast-close" data-dismiss-toast aria-label="Fermer" hidden>{{ icon('close') }}</button>
     </div>

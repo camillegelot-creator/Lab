@@ -23,6 +23,10 @@ Le socle couvre les produits, anticorps, plasmides, lignées cellulaires, tubes 
 
 Chaque fiche possède un identifiant interne stable. `CMD001` seul n’identifie jamais une commande, car les codes recommencent chaque année. Les références fournisseurs sont du texte.
 
+Les catégories restent en texte libre pendant la phase d’observation. Le formulaire propose les libellés déjà utilisés sans imposer de choix et signale les variantes sans bloquer l’enregistrement. La page administrateur `/admin/categories` présente un inventaire en lecture seule des variantes, de leurs volumes et des fiches sans catégorie. Lorsqu’un administrateur aura validé un référentiel stable, une évolution séparée pourra remplacer la saisie libre par une liste contrôlée, après prévisualisation des correspondances.
+
+Le type reste choisi parmi les quatre valeurs fixes. Seuls les administrateurs peuvent le changer dans le formulaire de modification, après confirmation explicite. Les unités, commandes et protocoles conservent leur lien vers le même identifiant de fiche. Les attributs propres à l’ancien type sont remplacés par ceux du nouveau type, mais leur ancien état et le changement de type sont conservés dans le journal d’audit. Les imports et l’agent continuent de bloquer toute discordance de type non validée.
+
 ## 3. Imports Excel
 
 Un import suit toujours :

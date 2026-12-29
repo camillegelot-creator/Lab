@@ -42,7 +42,7 @@ def test_dashboard_preserves_filters_and_no_javascript_fallbacks(admin_client, a
 def test_navigation_permissions_are_unchanged(admin_client, editor_client, viewer_client):
     common = ("/protocols", "/suggestions", "/account/api-tokens")
     editor_only = ("/orders", "/imports")
-    admin_only = ("/grants", "/admin/users", "/admin/audit")
+    admin_only = ("/grants", "/admin/users", "/admin/categories", "/admin/audit")
 
     viewer = viewer_client.get("/").get_data(as_text=True)
     for url in common:

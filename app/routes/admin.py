@@ -1,5 +1,6 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
+from ..categories import category_inventory
 from ..extensions import db
 from ..models import AuditEvent, User
 from ..security import admin_required
@@ -61,6 +62,17 @@ def update_user(user_id):
     db.session.commit()
     flash("Utilisateur mis à jour.", "success")
     return redirect(url_for("admin.list_users"))
+
+
+@bp.get("/categories")
+@admin_required
+def list_categories():
+    inventory, uncategorized = category_inventory()
+    return render_template(
+        "admin/categories.html",
+        inventory=inventory,
+        uncategorized=uncategorized,
+    )
 
 
 @bp.get("/audit")
