@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab — Maquette Recherche</title>
+  <link rel="stylesheet" href="preview.css">
+  <script src="preview.js" defer></script>
+</head>
+<body>
+<svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 8.5A1.8 1.8 0 0 0 6.5 20h11a1.8 1.8 0 0 0 1.5-2.5L14 9V3M8 14h8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-tube" viewBox="0 0 24 24"><path d="M8 3h8M9 3v14a3 3 0 0 0 6 0V3M9 10h6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-orders" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3S5 10 5 15a7 7 0 0 0 14 0c0-5-7-12-7-12Z"/></symbol>
+  <symbol id="i-dna" viewBox="0 0 24 24"><path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12s10 6 10 6M8 7h8M8 17h8M9 12h6"/></symbol>
+  <symbol id="i-cell" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><circle cx="7" cy="8" r="1"/><circle cx="17" cy="15" r="1"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4-8-4ZM4 7v10l8 4 8-4V7M12 11v10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 19h16"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 9 5 5 5-5"/></symbol>
+  <symbol id="i-empty" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m19 19-4-4M7 10h6"/></symbol>
+</svg>
+<header class="preview-toolbar">
+  <div class="preview-identity">
+    <span class="preview-logo"><svg class="icon" aria-hidden="true"><use href="#i-flask"/></svg></span>
+    <div><strong>Lab · Design preview</strong><span data-fr="Page Recherche · données fictives" data-en="Search page · fictional data">Page Recherche · données fictives</span></div>
+  </div>
+  <div class="preview-controls">
+    <div class="view-switch" role="group" aria-label="Version" data-fr-aria-label="Version" data-en-aria-label="Version">
+      <button type="button" data-view="before" aria-pressed="false" data-fr="Avant" data-en="Before">Avant</button>
+      <button type="button" data-view="after" aria-pressed="true" data-fr="Après" data-en="After">Après</button>
+    </div>
+    <button type="button" class="language-button" id="language-toggle" data-set-locale="en" aria-label="Switch to English" data-fr-aria-label="Passer en anglais" data-en-aria-label="Switch to French">EN</button>
+  </div>
+</header>
+<div class="demo-notice" role="note">
+  <strong data-fr="Aperçu statique" data-en="Static preview">Aperçu statique</strong>
+  <span data-fr="Les données sont fictives et les actions ne modifient rien." data-en="Data is fictional and actions change nothing.">Les données sont fictives et les actions ne modifient rien.</span>
+</div>
+<main>
+  <section id="before-view" class="before-view" aria-label="Avant" data-fr-aria-label="Interface actuelle" data-en-aria-label="Current interface" hidden>
+    <header class="old-topbar">
+      <strong>Lab</strong>
+      <nav aria-label="Navigation principale">
+        <span>Lab</span><span>Recherche</span><span>Catalogue</span><span>Tubes</span><span>Emplacements</span><span>Protocoles</span><span>Suggestions</span><span>Jetons API</span><span>Commandes</span><span>Imports</span><span>Comptes &amp; grants</span><span>Utilisateurs</span><span>Audit</span>
+      </nav>
+      <div>Alex · admin&nbsp;&nbsp; FR / EN&nbsp;&nbsp; Déconnexion</div>
+    </header>
+    <div class="old-container">
+      <div class="old-toolbar"><div><h1>Recherche dans le laboratoire</h1><p>Produits, anticorps, plasmides et lignées cellulaires.</p></div><button type="button" class="old-button">Nouvelle fiche</button></div>
+      <div class="old-cards">
+        <div><h3>Produit / réactif</h3><strong>128</strong></div>
+        <div><h3>Anticorps</h3><strong>42</strong></div>
+        <div><h3>Plasmide</h3><strong>17</strong></div>
+        <div><h3>Lignée cellulaire</h3><strong>24</strong></div>
+        <div><h3>Unités physiques</h3><strong>300</strong></div>
+        <div><h3>Imports en attente</h3><strong>2</strong></div>
+      </div>
+      <div class="old-search"><label>Recherche<input value="" placeholder="Nom, alias, référence…"></label><label>Type<select><option>Tous</option></select></label><button type="button" class="old-button">Rechercher</button><button type="button" class="old-secondary">Exporter CSV</button></div>
+      <table class="old-table"><thead><tr><th>Nom</th><th>Type</th><th>Fournisseur / référence</th><th>Emplacement historique</th><th>Mis à jour</th></tr></thead><tbody>
+        <tr><td><strong>Tampon PBS — démo</strong></td><td>Produit</td><td>Fournisseur démo<br>DEMO-001</td><td>Congélateur A</td><td>23/12/2026 10:30</td></tr>
+        <tr><td><strong>Anticorps Anti-GFP — démo</strong></td><td>Anticorps</td><td>Fournisseur démo<br>DEMO-002</td><td>Réfrigérateur B</td><td>22/12/2026 09:00</td></tr>
+        <tr><td><strong>pDemo-GFP</strong></td><td>Plasmide</td><td>Banque démo<br>DEMO-003</td><td>Boîte 01</td><td>20/12/2026 14:00</td></tr>
+      </tbody></table>
+    </div>
+  </section>
+
+  <section id="after-view" class="after-view" aria-label="Après" data-fr-aria-label="Interface proposée" data-en-aria-label="Proposed interface">
+    <header class="app-header">
+      <a class="app-brand" href="#" data-demo-action="navigation" aria-label="Lab — accueil de démonstration">
+        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-flask"/></svg></span>
+        <span><strong>Lab</strong><small data-fr="Laboratoire" data-en="Laboratory">Laboratoire</small></span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="demo-nav">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><span data-fr="Menu" data-en="Menu">Menu</span>
+      </button>
+      <nav class="main-nav" id="demo-nav" aria-label="Navigation principale" data-fr-aria-label="Navigation principale" data-en-aria-label="Main navigation">
+        <a class="active" href="#" aria-current="page" data-demo-action="navigation"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span data-fr="Recherche" data-en="Search">Recherche</span></a>
+        <a href="#" data-demo-action="navigation"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span data-fr="Catalogue" data-en="Catalog">Catalogue</span></a>
+        <a href="#" data-demo-action="navigation"><svg class="icon" aria-hidden="true"><use href="#i-tube"/></svg><span data-fr="Tubes" data-en="Tubes">Tubes</span></a>
+        <a href="#" data-demo-action="navigation"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span data-fr="Emplacements" data-en="Locations">Emplacements</span></a>
+        <a href="#" data-demo-action="navigation"><svg class="icon" aria-hidden="true"><use href="#i-orders"/></svg><span data-fr="Commandes" data-en="Orders">Commandes</span></a>
+        <details class="nav-more">
+          <summary><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span data-fr="Plus" data-en="More">Plus</span><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+          <div class="dropdown-menu">
+            <a href="#" data-demo-action="navigation" data-fr="Protocoles" data-en="Protocols">Protocoles</a>
+            <a href="#" data-demo-action="navigation" data-fr="Suggestions" data-en="Suggestions">Suggestions</a>
+            <a href="#" data-demo-action="navigation" data-fr="Jetons API" data-en="API tokens">Jetons API</a>
+            <a href="#" data-demo-action="navigation" data-fr="Imports" data-en="Imports">Imports</a>
+            <span class="dropdown-separator"></span>
+            <span class="dropdown-label" data-fr="Administration" data-en="Administration">Administration</span>
+            <a href="#" data-demo-action="navigation" data-fr="Comptes &amp; grants" data-en="Accounts &amp; grants">Comptes &amp; grants</a>
+            <a href="#" data-demo-action="navigation" data-fr="Utilisateurs" data-en="Users">Utilisateurs</a>
+            <a href="#" data-demo-action="navigation" data-fr="Audit" data-en="Audit">Audit</a>
+          </div>
+        </details>
+      </nav>
+      <div class="app-session"><span>Alex · admin</span><div class="language-selector" role="group" aria-label="Langue" data-fr-aria-label="Langue" data-en-aria-label="Language"><button type="button" data-set-locale="fr" aria-pressed="true">FR</button><button type="button" data-set-locale="en" aria-pressed="false">EN</button></div></div>
+    </header>
+
+    <div class="app-container">
+      <section class="welcome-panel">
+        <div><p class="eyebrow" data-fr="Bonjour Alex" data-en="Hello Alex">Bonjour Alex</p><h1 data-fr="Recherche dans le laboratoire" data-en="Laboratory search">Recherche dans le laboratoire</h1><p data-fr="Retrouvez les fiches, les références et les emplacements de l’équipe." data-en="Find the team’s entries, references and locations.">Retrouvez les fiches, les références et les emplacements de l’équipe.</p></div>
+        <button type="button" class="button primary" data-demo-action="create"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-fr="Nouvelle fiche" data-en="New entry">Nouvelle fiche</span></button>
+      </section>
+
+      <section class="stats-grid" aria-label="Statistiques" data-fr-aria-label="Statistiques" data-en-aria-label="Statistics">
+        <button type="button" class="stat-card product" data-filter="product" aria-pressed="false"><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-flask"/></svg></span><span class="stat-label" data-fr="Produits / réactifs" data-en="Products / reagents">Produits / réactifs</span><strong>128</strong><span class="stat-link" data-fr="Filtrer les produits" data-en="Filter products">Filtrer les produits</span></button>
+        <button type="button" class="stat-card antibody" data-filter="antibody" aria-pressed="false"><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-drop"/></svg></span><span class="stat-label" data-fr="Anticorps" data-en="Antibodies">Anticorps</span><strong>42</strong><span class="stat-link" data-fr="Filtrer les anticorps" data-en="Filter antibodies">Filtrer les anticorps</span></button>
+        <button type="button" class="stat-card plasmid" data-filter="plasmid" aria-pressed="false"><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-dna"/></svg></span><span class="stat-label" data-fr="Plasmides" data-en="Plasmids">Plasmides</span><strong>17</strong><span class="stat-link" data-fr="Filtrer les plasmides" data-en="Filter plasmids">Filtrer les plasmides</span></button>
+        <button type="button" class="stat-card cell-line" data-filter="cell_line" aria-pressed="false"><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-cell"/></svg></span><span class="stat-label" data-fr="Lignées cellulaires" data-en="Cell lines">Lignées cellulaires</span><strong>24</strong><span class="stat-link" data-fr="Filtrer les lignées" data-en="Filter cell lines">Filtrer les lignées</span></button>
+        <button type="button" class="stat-card units" data-demo-action="units"><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></span><span class="stat-label" data-fr="Unités physiques" data-en="Physical units">Unités physiques</span><strong>300</strong><span class="stat-link" data-fr="Voir les unités" data-en="View units">Voir les unités</span></button>
+        <button type="button" class="stat-card pending has-alert" data-demo-action="imports"><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="stat-label" data-fr="Imports en attente" data-en="Pending imports">Imports en attente</span><strong>2</strong><span class="alert-badge" data-fr="À traiter" data-en="To review">À traiter</span></button>
+      </section>
+
+      <section class="search-panel" aria-label="Recherche et filtres" data-fr-aria-label="Recherche et filtres" data-en-aria-label="Search and filters">
+        <form id="demo-search" role="search">
+          <label class="sr-only" for="demo-q" data-fr="Rechercher dans le laboratoire" data-en="Search the laboratory">Rechercher dans le laboratoire</label>
+          <div class="search-box"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="demo-q" type="search" autocomplete="off" placeholder="Rechercher un produit, un anticorps, un plasmide, une lignée cellulaire…" data-fr-placeholder="Rechercher un produit, un anticorps, un plasmide, une lignée cellulaire…" data-en-placeholder="Search a product, antibody, plasmid or cell line…"><span class="instant-label" data-fr="Instantanée" data-en="Instant">Instantanée</span></div>
+          <div class="chip-row" role="group" aria-label="Filtrer par type" data-fr-aria-label="Filtrer par type" data-en-aria-label="Filter by type">
+            <button type="button" class="chip active" data-filter="all" aria-pressed="true" data-fr="Tous" data-en="All">Tous</button>
+            <button type="button" class="chip" data-filter="product" aria-pressed="false" data-fr="Produits" data-en="Products">Produits</button>
+            <button type="button" class="chip" data-filter="antibody" aria-pressed="false" data-fr="Anticorps" data-en="Antibodies">Anticorps</button>
+            <button type="button" class="chip" data-filter="plasmid" aria-pressed="false" data-fr="Plasmides" data-en="Plasmids">Plasmides</button>
+            <button type="button" class="chip" data-filter="cell_line" aria-pressed="false" data-fr="Lignées cellulaires" data-en="Cell lines">Lignées cellulaires</button>
+          </div>
+          <div class="search-actions"><span id="result-count" aria-live="polite">6 résultats</span><button type="button" class="button secondary" id="export-demo"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-fr="Exporter CSV" data-en="Export CSV">Exporter CSV</span></button></div>
+        </form>
+        <div class="search-skeleton" id="search-skeleton" aria-hidden="true" hidden><span></span><span></span><span></span></div>
+      </section>
+
+      <section class="results-card" aria-labelledby="results-title">
+        <div class="results-header"><div><h2 id="results-title" data-fr="Résultats" data-en="Results">Résultats</h2><p data-fr="Les fiches les plus récemment mises à jour" data-en="Most recently updated entries">Les fiches les plus récemment mises à jour</p></div><span class="results-badge" data-fr="Démonstration" data-en="Demo">Démonstration</span></div>
+        <div class="table-wrap">
+          <table id="demo-results">
+            <thead><tr><th data-fr="Nom" data-en="Name">Nom</th><th data-fr="Type" data-en="Type">Type</th><th data-fr="Fournisseur / référence" data-en="Supplier / reference">Fournisseur / référence</th><th data-fr="Emplacement" data-en="Location">Emplacement</th><th data-fr="Mis à jour" data-en="Updated">Mis à jour</th></tr></thead>
+            <tbody>
+              <tr class="result-row" data-type="product" data-days-ago="0"><td><a class="entry-name" href="#" data-demo-action="entry">Tampon PBS — démo</a><span class="entry-alias">PBS 1X · solution tampon</span></td><td><span class="type-badge product" data-fr="Produit" data-en="Product">Produit</span></td><td><span>Fournisseur démo</span><span class="reference">DEMO-001</span></td><td><a class="location-link" href="#" data-demo-action="location"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Congélateur A · Étagère 2</a></td><td><time data-relative-date>23/12/2026 10:30</time></td></tr>
+              <tr class="result-row" data-type="antibody" data-days-ago="1"><td><a class="entry-name" href="#" data-demo-action="entry">Anticorps Anti-GFP — démo</a><span class="entry-alias">Clone démo · 100 µL</span></td><td><span class="type-badge antibody" data-fr="Anticorps" data-en="Antibody">Anticorps</span></td><td><span>Fournisseur démo</span><span class="reference">DEMO-002</span></td><td><span class="legacy-location">Réfrigérateur B · texte historique</span></td><td><time data-relative-date>22/12/2026 09:00</time></td></tr>
+              <tr class="result-row" data-type="plasmid" data-days-ago="3"><td><a class="entry-name" href="#" data-demo-action="entry">pDemo-GFP</a><span class="entry-alias">Plasmide rapporteur fictif</span></td><td><span class="type-badge plasmid" data-fr="Plasmide" data-en="Plasmid">Plasmide</span></td><td><span>Banque démo</span><span class="reference">DEMO-003</span></td><td><a class="location-link" href="#" data-demo-action="location"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Boîte 01 · A1</a></td><td><time data-relative-date>20/12/2026 14:00</time></td></tr>
+              <tr class="result-row" data-type="cell_line" data-days-ago="6"><td><a class="entry-name" href="#" data-demo-action="entry">Lignée Demo-A</a><span class="entry-alias">Lignée fictive · clone 01</span></td><td><span class="type-badge cell-line" data-fr="Lignée cellulaire" data-en="Cell line">Lignée cellulaire</span></td><td><span>Laboratoire démo</span><span class="reference">DEMO-004</span></td><td><span class="legacy-location">Azote liquide · texte historique</span></td><td><time data-relative-date>17/12/2026 11:00</time></td></tr>
+              <tr class="result-row" data-type="product" data-days-ago="12"><td><a class="entry-name" href="#" data-demo-action="entry">Milieu Demo-Medium</a><span class="entry-alias">Milieu de culture fictif</span></td><td><span class="type-badge product" data-fr="Produit" data-en="Product">Produit</span></td><td><span>Fournisseur démo</span><span class="reference">DEMO-005</span></td><td><a class="location-link" href="#" data-demo-action="location"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Réfrigérateur C · Niveau 1</a></td><td><time data-relative-date>11/12/2026 16:00</time></td></tr>
+              <tr class="result-row" data-type="plasmid" data-days-ago="40"><td><a class="entry-name" href="#" data-demo-action="entry">pDemo-Control</a><span class="entry-alias">Plasmide contrôle fictif</span></td><td><span class="type-badge plasmid" data-fr="Plasmide" data-en="Plasmid">Plasmide</span></td><td><span>Banque démo</span><span class="reference">DEMO-006</span></td><td><span class="legacy-location">Boîte historique · non reliée</span></td><td><time data-relative-date>14/11/2026 08:00</time></td></tr>
+              <tr id="empty-state" hidden><td colspan="5"><div class="empty-state"><span><svg class="icon" aria-hidden="true"><use href="#i-empty"/></svg></span><strong data-fr="Aucun résultat" data-en="No results">Aucun résultat</strong><p data-fr="Essayez un autre terme ou un autre filtre." data-en="Try another term or filter.">Essayez un autre terme ou un autre filtre.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <nav class="results-pagination" id="demo-pagination" aria-label="Pagination" data-fr-aria-label="Pagination" data-en-aria-label="Pagination"><button type="button" id="page-prev" data-fr="← Précédent" data-en="← Previous">← Précédent</button><span id="page-status" aria-live="polite">Page 1 / 2</span><button type="button" id="page-next" data-fr="Suivant →" data-en="Next →">Suivant →</button></nav>
+      </section>
+      <p class="location-note"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span data-fr="Les emplacements en texte libre restent non cliquables tant qu’ils ne sont pas reliés à une fiche de localisation." data-en="Free-text locations remain unlinked until they are connected to a location record.">Les emplacements en texte libre restent non cliquables tant qu’ils ne sont pas reliés à une fiche de localisation.</span></p>
+    </div>
+  </section>
+</main>
+<div class="demo-toast" id="demo-toast" role="status" aria-live="polite" hidden></div>
+<footer class="preview-footer" data-fr="Maquette statique · aucune donnée réelle · aucun export effectué" data-en="Static mockup · no real data · no export performed">Maquette statique · aucune donnée réelle · aucun export effectué</footer>
+</body>
+</html>
