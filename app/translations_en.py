@@ -631,6 +631,16 @@ EN_TRANSLATIONS = {
     "Tag ajouté.": "Tag added.",
     "Tag mis à jour.": "Tag updated.",
     "Tag supprimé.": "Tag deleted.",
+    "La quantité doit être un entier positif ou nul.": "Quantity must be a non-negative integer.",
+    "Mets 0 pour vider la quantité sans supprimer la fiche, ou supprime l’unité ci-dessous.": "Set 0 to empty the quantity without deleting the entry, or delete the unit below.",
+    "Supprimer cette unité physique ? La fiche catalogue sera conservée.": "Delete this physical unit? The catalog entry will be kept.",
+    "return confirm('Supprimer cette unité physique ? La fiche catalogue sera conservée.')": "return confirm('Delete this physical unit? The catalog entry will be kept.')",
+    "Supprimer uniquement cette unité et sa quantité, sans supprimer la fiche catalogue.": "Delete only this unit and its quantity, without deleting the catalog entry.",
+    "Supprimer l’unité physique": "Delete physical unit",
+    "Supprimer cette unité physique ?": "Delete this physical unit?",
+    "return confirm('Supprimer cette unité physique ?')": "return confirm('Delete this physical unit?')",
+    "Unité physique supprimée. La fiche catalogue a été conservée.": "Physical unit deleted. The catalog entry was kept.",
+    "Unité physique supprimée.": "Physical unit deleted.",
 }
 
 EN_PATTERNS = [

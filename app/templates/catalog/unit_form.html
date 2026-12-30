@@ -11,7 +11,7 @@
 <div><label for="label">Label</label><input id="label" name="label" value="{{ unit.label if unit else request.form.get('label', '') }}"></div>
 <div><label for="legacy_name">Nom historique / à rattacher</label><input id="legacy_name" name="legacy_name" value="{{ unit.legacy_name if unit else request.form.get('legacy_name', '') }}"></div>
 <div><label for="lot">Lot</label><input id="lot" name="lot" value="{{ unit.lot if unit else request.form.get('lot', '') }}"></div>
-<div><label for="quantity">Quantité *</label><input id="quantity" name="quantity" type="number" min="1" required value="{{ unit.quantity if unit else request.form.get('quantity', 1) }}"></div>
+<div><label for="quantity">Quantité *</label><input id="quantity" name="quantity" type="number" min="{{ 0 if unit else 1 }}" required value="{{ unit.quantity if unit else request.form.get('quantity', 1) }}">{% if unit %}<div class="field-help">Mets 0 pour vider la quantité sans supprimer la fiche, ou supprime l’unité ci-dessous.</div>{% endif %}</div>
 <div><label for="unit">Unité</label><input id="unit" name="unit" value="{{ unit.unit if unit else request.form.get('unit', 'tube') }}"></div>
 <div><label for="expiry_date">Péremption</label><input id="expiry_date" name="expiry_date" type="date" value="{{ unit.expiry_date.isoformat() if unit and unit.expiry_date else request.form.get('expiry_date', '') }}"></div>
 <div><label for="status">Statut</label><select id="status" name="status">{% for status in ['active', 'needs_review', 'consumed', 'archived'] %}<option value="{{ status }}" {% if (unit and unit.status == status) or (not unit and status == 'active') %}selected{% endif %}>{{ status|tr }}</option>{% endfor %}</select></div>
@@ -20,4 +20,11 @@
 </div>
 <div class="actions" style="margin-top:18px"><button type="submit">Enregistrer</button><a class="button secondary" href="{{ url_for('catalog.list_units') }}">Annuler</a></div>
 </form>
+{% if unit %}
+<form method="post" action="{{ url_for('catalog.delete_unit', unit_id=unit.id) }}" class="card" onsubmit="return confirm('Supprimer cette unité physique ? La fiche catalogue sera conservée.')">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<p>Supprimer uniquement cette unité et sa quantité, sans supprimer la fiche catalogue.</p>
+<button class="danger" type="submit">Supprimer l’unité physique</button>
+</form>
+{% endif %}
 {% endblock %}

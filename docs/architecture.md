@@ -32,6 +32,8 @@ La recherche catalogue utilise une sous-requête `EXISTS` sur les tags, sans dup
 
 Le type reste choisi parmi les quatre valeurs fixes. Seuls les administrateurs peuvent le changer dans le formulaire de modification, après confirmation explicite. Les unités, commandes, protocoles et tags conservent leur lien vers le même identifiant de fiche, indépendamment de la Catégorie. Les attributs propres à l’ancien type sont remplacés par ceux du nouveau type, mais leur ancien état et le changement de type sont conservés dans le journal d’audit. Les imports et l’agent continuent de bloquer toute discordance de type non validée.
 
+La quantité d’une unité existante peut être mise à `0` par un éditeur ou un administrateur ; la création conserve un minimum de `1`. La route `POST /catalog/units/<unit_id>/delete` supprime uniquement l’unité après confirmation dans l’interface. Elle conserve la fiche parente, les commandes et les tags, puis journalise `unit.delete` avec les détails de l’unité supprimée. Les viewers n’ont aucun formulaire ni accès à cette route.
+
 ## 3. Imports Excel
 
 Un import suit toujours :

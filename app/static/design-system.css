@@ -242,6 +242,7 @@ details { margin-top: 6px; }
 .tag-edit-form { display: grid; flex: 1; grid-template-columns: minmax(180px, 1fr) minmax(140px, .45fr) auto; align-items: end; gap: 8px; }
 .tag-edit-panel form { margin: 0; }
 .tag-delete-button { padding: 8px; color: var(--danger); }
+.unit-delete-button { padding: 4px; color: var(--danger); }
 .tag-add-form { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(160px, .35fr) auto; align-items: end; gap: 12px; margin-top: 18px; }
 .tag-filter-row { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .tag-mine-filter { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-weight: 500; }

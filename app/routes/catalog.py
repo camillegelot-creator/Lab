@@ -328,7 +328,7 @@ def edit_unit(unit_id):
     unit = db.get_or_404(PhysicalUnit, unit_id)
     if request.method == "POST":
         try:
-            apply_unit_form(unit, request.form)
+            apply_unit_form(unit, request.form, allow_zero=True)
             record_audit("unit.update", "physical_unit", unit.id)
             db.session.commit()
             flash("Unité mise à jour.", "success")
@@ -347,10 +347,42 @@ def edit_unit(unit_id):
     )
 
 
-def apply_unit_form(unit, form):
-    quantity = request.form.get("quantity", 1, type=int)
-    if quantity is None or quantity < 1:
-        raise ValueError("La quantité doit être un entier positif.")
+@bp.post("/units/<unit_id>/delete")
+@editor_required
+def delete_unit(unit_id):
+    unit = db.get_or_404(PhysicalUnit, unit_id)
+    entry_id = unit.catalog_entry_id
+    record_audit(
+        "unit.delete",
+        "physical_unit",
+        unit.id,
+        {
+            "entry_id": entry_id,
+            "entry": unit.catalog_entry.name if unit.catalog_entry else "",
+            "label": unit.label or unit.legacy_name,
+            "quantity": unit.quantity,
+            "unit": unit.unit,
+        },
+    )
+    db.session.delete(unit)
+    db.session.commit()
+    if entry_id:
+        flash("Unité physique supprimée. La fiche catalogue a été conservée.", "success")
+        return redirect(url_for("catalog.detail_entry", entry_id=entry_id))
+    flash("Unité physique supprimée.", "success")
+    return redirect(url_for("catalog.list_units"))
+
+
+def apply_unit_form(unit, form, allow_zero=False):
+    minimum = 0 if allow_zero else 1
+    quantity = form.get("quantity", 1, type=int)
+    if quantity is None or quantity < minimum:
+        message = (
+            "La quantité doit être un entier positif ou nul."
+            if allow_zero
+            else "La quantité doit être un entier positif."
+        )
+        raise ValueError(message)
     expiry = parse_date_value(form.get("expiry_date"))
     if form.get("expiry_date") and not expiry:
         raise ValueError("Date de péremption invalide.")

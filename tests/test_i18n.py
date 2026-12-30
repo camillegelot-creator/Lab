@@ -179,6 +179,7 @@ def test_static_template_texts_have_english_translations():
         '" name="',
         '" name="color">',
         '" name="text" value="',
+        '" required value="',
         '" title="',
         '" rel="noopener noreferrer">',
         '" role="status">',

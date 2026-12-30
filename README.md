@@ -10,7 +10,7 @@ Offrir une recherche et des fiches communes pour les produits, anticorps, plasmi
 
 - catalogue des produits, anticorps, plasmides et lignées, avec recherche élargie aux références et identifiants historiques ou de banque ;
 - tags libres par fiche, avec auteur, initiales, couleur accessible, recherche et filtre « Mes tags uniquement » ;
-- tubes, fioles, stocks et positions hiérarchiques, dont les boîtes 9 × 9 à −80 °C ;
+- tubes, fioles, stocks et positions hiérarchiques, dont les boîtes 9 × 9 à −80 °C, avec quantité à zéro et suppression d’une unité sans supprimer la fiche ;
 - commandes filtrées sur les lignes CG/Cam/Camille/CamilleGelot et classées en frais de mission, fonctionnement ou prestations ;
 - liste partagée de suggestions d’amélioration pour toute l’équipe ;
 - facturation et livraison dans un espace administrateur séparé ;
@@ -79,6 +79,12 @@ Chaque import suit : lecture → classement → prévisualisation → revue des 
 Le profil `catalog_corrections` utilise la feuille `À réimporter` pour modifier uniquement des fiches existantes par UUID Lab, sans création, scission ou changement de cible. Les feuilles `À vérifier manuellement` et `Journal` sont ignorées par l’import. Les effacements exigent les colonnes explicites `clear_fields` ou `clear_attributes`. Les liens Benchling sont réservés aux plasmides.
 
 Voir [docs/imports.md](docs/imports.md) pour les formats et les règles de rapprochement.
+
+## Unités physiques
+
+Sur une unité existante, les éditeurs et administrateurs peuvent mettre la quantité à `0` pour vider le stock sans supprimer la ligne ni la fiche. La création d’une unité exige toujours une quantité d’au moins `1`.
+
+Le bouton **Supprimer** retire uniquement l’unité physique choisie, après confirmation, depuis la fiche, la liste des unités ou le formulaire de modification. La fiche catalogue, ses commandes et ses tags sont conservés. La suppression est journalisée dans l’audit avec l’unité, sa quantité et sa fiche parente ; les viewers restent en lecture seule.
 
 ## Tags
 
