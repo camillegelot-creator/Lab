@@ -38,6 +38,16 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt
 
+      - name: Diagnose
+        run: |
+          ruff format --diff agent app scripts tests > /tmp/f.txt 2>&1 || true
+          {
+            echo '## Ruff format diff'
+            echo '```diff'
+            cat /tmp/f.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Check formatting
         run: ruff format --check agent app scripts tests
 
