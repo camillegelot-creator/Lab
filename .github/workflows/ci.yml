@@ -42,14 +42,9 @@ jobs:
         run: |
           set +e
           ruff format --check agent app scripts tests > /tmp/f.txt 2>&1
-          echo "::error::format_rc=$?"
-          grep -E "Would reformat" /tmp/f.txt | head -5
-          ruff check agent app scripts tests > /tmp/l.txt 2>&1
-          echo "::error::lint_rc=$?"
-          grep -E "^[A-Z]+[0-9]+" /tmp/l.txt | head -5
+          grep -E "Would reformat" /tmp/f.txt | head -8 | while read -r line; do echo "::error::$line"; done
           pytest > /tmp/t.txt 2>&1
-          echo "::error::pytest_rc=$?"
-          grep -E "FAILED|failed" /tmp/t.txt | head -5
+          grep -E "FAILED|AssertionError" /tmp/t.txt | head -8 | while read -r line; do echo "::error::$line"; done
           exit 1
 
       - name: Check formatting
