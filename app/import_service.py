@@ -240,9 +240,10 @@ def classify_items(items):
             signals = multiple_product_signals(data.get("name", ""))
             if len(signals) >= 2:
                 action = "conflict"
+                signals_text = ", ".join(signals)
                 message = (
                     "Une ligne = un produit : le nom semble contenir plusieurs produits "
-                    f"({', '.join(signals)}) ; créer une fiche par produit."
+                    f"({signals_text}) ; créer une fiche par produit."
                 )
         if item.target_type == "order":
             for line_index, line_data in enumerate(data.get("lines") or [], start=1):
