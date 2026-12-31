@@ -3,7 +3,6 @@ from openpyxl import Workbook, load_workbook
 
 from app.extensions import db
 from app.import_service import classify_items
-from app.utils import looks_like_multiple_products
 from app.importers import parse_import
 from app.models import (
     CatalogEntry,
@@ -14,6 +13,7 @@ from app.models import (
     Protocol,
     StorageLocation,
 )
+from app.utils import looks_like_multiple_products
 
 
 def save_workbook(workbook, tmp_path, name="source.xlsx"):
@@ -386,9 +386,7 @@ def test_multiple_product_detection_signals():
         "transfection reage LIPOFECTAMINE LTX REAGENT WITH PLUS REAG"
     )
     assert looks_like_multiple_products(combined)
-    terra = (
-        "Terra™ PCR Direct Polymerase Mix - Réactif Lipofectamine™ LTX avec réactif PLUS™ DMEM"
-    )
+    terra = "Terra™ PCR Direct Polymerase Mix - Réactif Lipofectamine™ LTX avec réactif PLUS™ DMEM"
     assert looks_like_multiple_products(terra)
     assert not looks_like_multiple_products("Product A")
     assert not looks_like_multiple_products("TBS 10X 1 L")
