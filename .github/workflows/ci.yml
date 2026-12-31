@@ -41,12 +41,7 @@ jobs:
       - name: Diagnose
         run: |
           ruff format --diff agent app scripts tests > /tmp/f.txt 2>&1 || true
-          {
-            echo '## Ruff format diff'
-            echo '```diff'
-            cat /tmp/f.txt
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^\+[^+]|Would reformat" /tmp/f.txt | head -9 | while read -r line; do echo "::error::$line"; done
 
       - name: Check formatting
         run: ruff format --check agent app scripts tests
