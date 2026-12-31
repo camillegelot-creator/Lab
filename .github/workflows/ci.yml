@@ -41,9 +41,11 @@ jobs:
       - name: Debug formatting
         run: |
           set +e
-          ruff format --check agent app scripts tests 2>&1 | while read -r line; do
+          ruff format --diff agent app scripts tests > /tmp/fmt.diff 2>&1
+          head -60 /tmp/fmt.diff
+          while read -r line; do
             echo "::error::${line}"
-          done
+          done < /tmp/fmt.diff
           exit 0
 
       - name: Check formatting
