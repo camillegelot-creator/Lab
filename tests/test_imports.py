@@ -177,7 +177,9 @@ def test_cell_line_grid_import_preserves_positions_and_review_flags(
         assert entry.attributes["culture_medium"] == "DMEM"
         assert entry.attributes["culture_medium_ref"] == "REF-MEDIUM"
         assert "Référence : REF-MEDIUM" in entry.attributes["culture_notes"]
-        assert db.session.scalar(db.select(Protocol).where(Protocol.title == "Milieu — Line1")) is None
+        assert (
+            db.session.scalar(db.select(Protocol).where(Protocol.title == "Milieu — Line1")) is None
+        )
 
 
 def orders_workbook(path, expense_category="Fonctionnement"):
