@@ -87,6 +87,7 @@ details { margin-top: 6px; }
 .checkbox-list label { font-weight: 400; }
 .empty { padding: 28px; text-align: center; color: var(--muted); }
 .pre-line { white-space: pre-line; }
+.entry-delete { margin-top: 24px; }
 
 @media (max-width: 760px) {
   .topbar { gap: 12px; padding: 12px 16px; }

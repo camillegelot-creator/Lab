@@ -34,6 +34,6 @@
 <h2>Lignes de commande</h2>
 <div class="table-wrap"><table><thead><tr><th>Commande</th><th>Produit</th><th>Quantité</th><th>Montant</th></tr></thead><tbody>{% for line in entry.order_lines %}<tr><td>{% if current_user.role in ['admin', 'editor'] %}<a href="{{ url_for('orders.detail_order', order_id=line.order.id) }}">{{ line.order.reference }}</a>{% else %}{{ line.order.reference }}{% endif %}</td><td>{{ line.product_name }}</td><td>{{ line.quantity or '—' }}</td><td>{{ line.total_price|money }}</td></tr>{% else %}<tr><td colspan="4" class="empty">Aucune commande liée.</td></tr>{% endfor %}</tbody></table></div>
 {% if current_user.role == 'admin' %}
-<form method="post" action="{{ url_for('catalog.delete_entry', entry_id=entry.id) }}" onsubmit="return confirm('Supprimer cette fiche et ses unités ?')" style="margin-top:24px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger" type="submit">Supprimer la fiche</button></form>
+<form method="post" action="{{ url_for('catalog.delete_entry', entry_id=entry.id) }}" onsubmit="return confirm('Supprimer cette fiche et ses unités ?')" class="entry-delete"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger" type="submit">Supprimer la fiche</button></form>
 {% endif %}
 {% endblock %}
