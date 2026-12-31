@@ -25,7 +25,7 @@ def main():
     if not rows:
         print("Aucun protocole « Milieu — » trouvé.")
         return
-    for protocol_id, title in rows:
+    for _, title in rows:
         print(title)
     if args.dry_run:
         print("Essai à blanc : rien n'a été supprimé.")
