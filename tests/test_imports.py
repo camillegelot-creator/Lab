@@ -174,7 +174,13 @@ def test_cell_line_grid_import_preserves_positions_and_review_flags(
         review_units = [unit for unit in units if not unit.position]
         assert any(unit.quantity == 1 and unit.status == "needs_review" for unit in review_units)
         assert db.session.scalar(db.select(StorageLocation).where(StorageLocation.format == "9x9"))
-        assert db.session.scalar(db.select(Protocol).where(Protocol.title == "Milieu — Line1"))
+        assert entry.attributes["culture_medium"] == "DMEM"
+        assert entry.attributes["culture_medium_ref"] == "REF-MEDIUM"
+        assert "Référence : REF-MEDIUM" in entry.attributes["culture_notes"]
+        assert (
+            db.session.scalar(db.select(Protocol).where(Protocol.title == "Milieu — Line1"))
+            is None
+        )
 
 
 def orders_workbook(path, expense_category="Fonctionnement"):

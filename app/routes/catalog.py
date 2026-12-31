@@ -143,7 +143,32 @@ def detail_entry(entry_id):
         entry=entry,
         attribute_fields=localized_attribute_fields(),
         own_tag_suggestions=own_tag_suggestions(current_user.id),
+        medium_entry=medium_entry_for(entry),
     )
+
+
+def medium_entry_for(entry):
+    if entry.entry_type != "cell_line":
+        return None
+    attributes = entry.attributes or {}
+    medium_ref = normalize_key(attributes.get("culture_medium_ref", ""))
+    medium_name = normalize_key(attributes.get("culture_medium", ""))
+    if not medium_ref and not medium_name:
+        return None
+    candidates = list(
+        db.session.scalars(
+            db.select(CatalogEntry).where(CatalogEntry.entry_type == "product")
+        )
+    )
+    if medium_ref:
+        for candidate in candidates:
+            if normalize_key(candidate.supplier_ref) == medium_ref:
+                return candidate
+    if medium_name:
+        for candidate in candidates:
+            if normalize_key(candidate.name) == medium_name:
+                return candidate
+    return None
 
 
 @bp.route("/<entry_id>/edit", methods=["GET", "POST"])

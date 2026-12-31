@@ -331,11 +331,50 @@ def unit_item(source_key, row, box_name, location_key, position, **values):
     return ImportItem("physical_unit", source_key, row, data)
 
 
+def parse_media_sheet(workbook, warnings):
+    media_info = {}
+    media = worksheet(workbook, "Media")
+    for row in range(4, media.max_row + 1):
+        cell_name = clean_text(media.cell(row, 1).value)
+        medium = clean_text(media.cell(row, 2).value)
+        if not cell_name and not medium:
+            continue
+        if not cell_name:
+            warnings.append(f"Media ligne {row} : nom de lignée manquant ; milieu ignoré.")
+            continue
+        key = normalize_key(cell_name)
+        if key in media_info:
+            warnings.append(
+                f"Media ligne {row} : plusieurs milieux pour « {cell_name} » ; "
+                "seul le premier est retenu."
+            )
+            continue
+        details = [
+            f"Milieu : {medium}" if medium else "",
+            f"Référence : {clean_text(media.cell(row, 3).value)}",
+            f"SVF / PenStrep : {clean_text(media.cell(row, 4).value)}",
+            f"Ajouts : {multiline_text(media.cell(row, 5).value)}",
+            f"Sélection : {multiline_text(media.cell(row, 6).value)}",
+            f"Commentaire : {multiline_text(media.cell(row, 7).value)}",
+        ]
+        culture_notes = "\n".join(
+            line for line in details if line and not line.endswith(" : ")
+        )
+        media_info[key] = {
+            "culture_medium": medium,
+            "culture_medium_ref": clean_text(media.cell(row, 3).value),
+            "culture_notes": culture_notes,
+        }
+    return media_info
+
+
 def parse_cell_lines(workbook):
     ws = worksheet(workbook, "Cell lines")
     items = []
     warnings = []
     master_ids = set()
+    media_info = parse_media_sheet(workbook, warnings)
+    matched_media = set()
     for row in range(2, ws.max_row + 1):
         legacy_id = legacy_number(ws.cell(row, 1).value)
         name = clean_text(ws.cell(row, 2).value)
@@ -344,6 +383,12 @@ def parse_cell_lines(workbook):
         if legacy_id:
             master_ids.add(legacy_id)
         population = clean_text(ws.cell(row, 4).value).capitalize()
+        media_data = {}
+        if name:
+            media_key = normalize_key(name)
+            media_data = media_info.get(media_key, {})
+            if media_data:
+                matched_media.add(media_key)
         data = catalog_data(
             "cell_line",
             name,
@@ -355,7 +400,7 @@ def parse_cell_lines(workbook):
                 "resistance": clean_text(ws.cell(row, 6).value),
                 "verification": multiline_text(ws.cell(row, 7).value),
                 "origin_date": multiline_text(ws.cell(row, 8).value),
-                "culture_notes": "",
+                **media_data,
                 "vials_minus80_declared": legacy_number(ws.cell(row, 9).value),
                 "vials_nitrogen_declared": legacy_number(ws.cell(row, 10).value),
             },
@@ -369,6 +414,12 @@ def parse_cell_lines(workbook):
                 data,
                 message,
             )
+        )
+
+    for key in set(media_info) - matched_media:
+        warnings.append(
+            f"Feuille Media : lignée « {key} » absente de la feuille Cell lines ; "
+            "milieu ignoré."
         )
 
     items.extend(
@@ -541,34 +592,6 @@ def parse_cell_lines(workbook):
                     f"liste {side_quantity}."
                 )
 
-    media = worksheet(workbook, "Media")
-    for row in range(4, media.max_row + 1):
-        cell_name = clean_text(media.cell(row, 1).value)
-        medium = clean_text(media.cell(row, 2).value)
-        if not cell_name and not medium:
-            continue
-        lines = [
-            f"Cellules : {cell_name}",
-            f"Milieu : {medium}",
-            f"Référence : {clean_text(media.cell(row, 3).value)}",
-            f"SVF / PenStrep : {clean_text(media.cell(row, 4).value)}",
-            f"Ajouts : {multiline_text(media.cell(row, 5).value)}",
-            f"Sélection : {multiline_text(media.cell(row, 6).value)}",
-            f"Commentaire : {multiline_text(media.cell(row, 7).value)}",
-        ]
-        items.append(
-            ImportItem(
-                "protocol",
-                f"cell_lines:media:{row}",
-                row,
-                {
-                    "title": f"Milieu — {cell_name or medium}",
-                    "content": "\n".join(line for line in lines if not line.endswith(" : ")),
-                    "version": 1,
-                    "entry_names": [cell_name] if cell_name else [],
-                },
-            )
-        )
     return items, warnings
 
 

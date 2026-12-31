@@ -7,17 +7,17 @@
 </div>
 <div class="card">
 <dl>
-  <dt>Alias</dt><dd>{{ entry.aliases or '—' }}</dd>
-  <dt>Fournisseur</dt><dd>{{ entry.supplier or '—' }}</dd>
-  <dt>Référence fournisseur</dt><dd>{{ entry.supplier_ref or '—' }}</dd>
-  <dt>Fabricant / référence</dt><dd>{{ entry.manufacturer or '—' }} {{ entry.manufacturer_ref }}</dd>
-  <dt>Lien catalogue</dt><dd>{% if entry.catalog_url %}<a href="{{ entry.catalog_url }}" rel="noopener noreferrer">Ouvrir</a>{% else %}—{% endif %}</dd>
-  <dt>Benchling</dt><dd>{% if entry.benchling_url %}<a href="{{ entry.benchling_url }}" rel="noopener noreferrer">Ouvrir la séquence</a>{% else %}—{% endif %}</dd>
-  <dt>Emplacement historique</dt><dd>{{ entry.legacy_location or '—' }}</dd>
-  <dt>Notes</dt><dd>{{ entry.notes or '—' }}</dd>
+  {% if entry.aliases %}<dt>Alias</dt><dd>{{ entry.aliases }}</dd>{% endif %}
+  {% if entry.supplier %}<dt>Fournisseur</dt><dd>{{ entry.supplier }}</dd>{% endif %}
+  {% if entry.supplier_ref %}<dt>Référence fournisseur</dt><dd>{{ entry.supplier_ref }}</dd>{% endif %}
+  {% if entry.manufacturer or entry.manufacturer_ref %}<dt>Fabricant / référence</dt><dd>{{ entry.manufacturer }} {{ entry.manufacturer_ref }}</dd>{% endif %}
+  {% if entry.catalog_url %}<dt>Lien catalogue</dt><dd><a href="{{ entry.catalog_url }}" rel="noopener noreferrer">Ouvrir</a></dd>{% endif %}
+  {% if entry.benchling_url %}<dt>Benchling</dt><dd><a href="{{ entry.benchling_url }}" rel="noopener noreferrer">Ouvrir la séquence</a></dd>{% endif %}
+  {% if entry.legacy_location %}<dt>Emplacement historique</dt><dd>{{ entry.legacy_location }}</dd>{% endif %}
+  <dt>Notes</dt><dd style="white-space: pre-line">{{ entry.notes or '—' }}</dd>
   {% for field in attribute_fields.get(entry.entry_type, []) %}
   {% set value = entry.attributes.get(field.name, '') %}
-  {% if value %}<dt>{{ field.label|tr }}</dt><dd>{% if field.kind == 'url' %}<a href="{{ value }}" rel="noopener noreferrer">{{ value }}</a>{% else %}{{ value }}{% endif %}</dd>{% endif %}
+  {% if value %}<dt>{{ field.label|tr }}</dt><dd {% if field.name in ['culture_notes', 'verification', 'origin_date'] %}style="white-space: pre-line"{% endif %}>{% if field.kind == 'url' %}<a href="{{ value }}" rel="noopener noreferrer">{{ value }}</a>{% elif field.name == 'culture_medium' and medium_entry %}<a href="{{ url_for('catalog.detail_entry', entry_id=medium_entry.id) }}">{{ medium_entry.name }}</a>{% else %}{{ value }}{% endif %}</dd>{% endif %}
   {% endfor %}
   <dt>Créée / mise à jour</dt><dd>{{ entry.created_at|datetimefr }} · {{ entry.updated_at|datetimefr }}</dd>
 </dl>

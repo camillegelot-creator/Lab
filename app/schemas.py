@@ -69,6 +69,8 @@ ATTRIBUTE_FIELDS = {
         {"name": "resistance", "label": "Résistance"},
         {"name": "verification", "label": "Vérification"},
         {"name": "origin_date", "label": "Origine et date"},
+        {"name": "culture_medium", "label": "Milieu de culture"},
+        {"name": "culture_medium_ref", "label": "Référence du milieu"},
         {"name": "culture_notes", "label": "Notes de culture"},
         {"name": "vials_minus80_declared", "label": "Tubes −80 déclarés"},
         {"name": "vials_nitrogen_declared", "label": "Tubes azote liquide déclarés"},
