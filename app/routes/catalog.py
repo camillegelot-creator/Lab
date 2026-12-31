@@ -156,9 +156,7 @@ def medium_entry_for(entry):
     if not medium_ref and not medium_name:
         return None
     candidates = list(
-        db.session.scalars(
-            db.select(CatalogEntry).where(CatalogEntry.entry_type == "product")
-        )
+        db.session.scalars(db.select(CatalogEntry).where(CatalogEntry.entry_type == "product"))
     )
     if medium_ref:
         for candidate in candidates:

@@ -416,8 +416,7 @@ def parse_cell_lines(workbook):
 
     for key in set(media_info) - matched_media:
         warnings.append(
-            f"Feuille Media : lignée « {key} » absente de la feuille Cell lines ; "
-            "milieu ignoré."
+            f"Feuille Media : lignée « {key} » absente de la feuille Cell lines ; milieu ignoré."
         )
 
     items.extend(
