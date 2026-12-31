@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Infos administratives{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h1>Infos facture / livraison</h1><p class="muted">Commande {{ order.reference }} · accès administrateur journalisé.</p></div><a class="button secondary" href="{{ url_for('orders.detail_order', order_id=order.id) }}">Retour</a></div>
+<div class="warning-box">Ces données sont séparées des fiches produits et exclues des exports communs.</div>
+<form method="post" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="form-grid">
+<div><label for="billing_name">Nom de facturation</label><textarea id="billing_name" name="billing_name">{{ info.billing_name }}</textarea></div>
+<div><label for="shipping_name">Nom de livraison</label><textarea id="shipping_name" name="shipping_name">{{ info.shipping_name }}</textarea></div>
+<div><label for="billing_address">Adresse de facturation</label><textarea id="billing_address" name="billing_address">{{ info.billing_address }}</textarea></div>
+<div><label for="shipping_address">Adresse de livraison</label><textarea id="shipping_address" name="shipping_address">{{ info.shipping_address }}</textarea></div>
+<div><label for="billing_vat">TVA</label><input id="billing_vat" name="billing_vat" value="{{ info.billing_vat }}"></div>
+<div><label for="billing_siret">SIRET</label><input id="billing_siret" name="billing_siret" value="{{ info.billing_siret }}"></div>
+<div class="field-wide"><label for="notes">Notes administratives</label><textarea id="notes" name="notes">{{ info.notes }}</textarea></div>
+</div><button type="submit" style="margin-top:18px">Enregistrer</button></form>
+{% endblock %}

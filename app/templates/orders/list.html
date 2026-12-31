@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Commandes{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div><h1>Commandes</h1><p class="muted">Les informations de facturation et de livraison sont dans un espace administrateur séparé.</p></div>
+  <div class="actions"><a class="button secondary" href="{{ url_for('exports.orders_csv') }}">Exporter CSV</a><a class="button" href="{{ url_for('orders.create_order') }}">Nouvelle commande</a></div>
+</div>
+<div class="card">
+  <form class="search" method="get">
+    <div style="flex:2;min-width:220px"><label for="q">Recherche</label><input id="q" name="q" value="{{ query }}" placeholder="Code, numéro, fournisseur…"></div>
+    <div><label for="year">Année</label><select id="year" name="year"><option value="">Toutes</option>{% for item in years %}<option value="{{ item }}" {% if year == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+    <div><label for="category">Catégorie de dépense</label><select id="category" name="category"><option value="">Toutes</option>{% for value, label in expense_categories.items() %}<option value="{{ value }}" {% if category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button type="submit">Filtrer</button>
+  </form>
+</div>
+<div class="table-wrap"><table>
+  <thead><tr><th>Référence</th><th>Date</th><th>Fournisseur</th><th>Commandé par</th><th>Grant</th><th>Catégorie de dépense</th><th>Statut</th><th>Montant</th></tr></thead>
+  <tbody>{% for order in orders %}<tr>
+    <td><a href="{{ url_for('orders.detail_order', order_id=order.id) }}"><strong>{{ order.reference or order.id }}</strong></a></td>
+    <td>{{ order.ordered_on|datefr }}</td>
+    <td>{{ order.supplier }}</td>
+    <td>{{ order.ordered_by }}</td>
+    <td>{{ order.grant_account.name if order.grant_account else order.grant_reference or '—' }}</td>
+    <td>{{ expense_categories.get(order.expense_category, order.expense_category or _('À classer')) }}</td>
+    <td>{{ order.status|tr }}</td>
+    <td>{{ order.amount|money }}</td>
+  </tr>{% else %}<tr><td colspan="8" class="empty">Aucune commande.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

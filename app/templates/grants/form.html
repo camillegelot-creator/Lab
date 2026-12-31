@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Compte / grant{% endblock %}
+{% block content %}
+<h1>{{ _('Modifier') if grant else _('Nouveau') }} compte / grant</h1>
+<form method="post" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="form-grid">
+<div><label for="name">Nom *</label><input id="name" name="name" required value="{{ grant.name if grant else request.form.get('name', '') }}"></div>
+<div><label for="code">Code</label><input id="code" name="code" value="{{ grant.code if grant else request.form.get('code', '') }}"></div>
+<div><label for="funder">Financeur</label><input id="funder" name="funder" value="{{ grant.funder if grant else request.form.get('funder', '') }}"></div>
+<div><label for="manager">Gestionnaire</label><input id="manager" name="manager" value="{{ grant.manager if grant else request.form.get('manager', '') }}"></div>
+<div><label for="eligible_from">Début d’éligibilité</label><input id="eligible_from" name="eligible_from" type="date" value="{{ grant.eligible_from.isoformat() if grant and grant.eligible_from else request.form.get('eligible_from', '') }}"></div>
+<div><label for="eligible_until">Fin d’éligibilité</label><input id="eligible_until" name="eligible_until" type="date" value="{{ grant.eligible_until.isoformat() if grant and grant.eligible_until else request.form.get('eligible_until', '') }}"></div>
+<div class="field-wide"><label>Catégories autorisées</label><div class="checkbox-list">{% for category in categories %}<label><input type="checkbox" name="category_{{ category }}" {% if (grant and category in grant.allowed_categories) or (not grant and request.form.get('category_' ~ category)) %}checked{% endif %}> {{ category|tr }}</label>{% endfor %}</div></div>
+<div class="field-wide"><label for="restrictions">Restrictions / ce qui peut être commandé</label><textarea id="restrictions" name="restrictions">{{ grant.restrictions if grant else request.form.get('restrictions', '') }}</textarea></div>
+<div><label for="initial_budget">Budget initial</label><input id="initial_budget" name="initial_budget" value="{{ grant.initial_budget if grant else request.form.get('initial_budget', '0') }}"></div>
+<div><label for="reference_balance">Solde de référence</label><input id="reference_balance" name="reference_balance" value="{{ grant.reference_balance if grant else request.form.get('reference_balance', '0') }}"></div>
+<div><label for="reference_date">Date du solde</label><input id="reference_date" name="reference_date" type="date" value="{{ grant.reference_date.isoformat() if grant and grant.reference_date else request.form.get('reference_date', '') }}"></div>
+<div><label for="reference_source">Source du solde</label><input id="reference_source" name="reference_source" value="{{ grant.reference_source if grant else request.form.get('reference_source', '') }}"></div>
+<div><label for="manual_adjustment">Ajustement manuel</label><input id="manual_adjustment" name="manual_adjustment" value="{{ grant.manual_adjustment if grant else request.form.get('manual_adjustment', '0') }}"></div>
+<div class="field-wide"><label for="notes">Notes</label><textarea id="notes" name="notes">{{ grant.notes if grant else request.form.get('notes', '') }}</textarea></div>
+</div><div class="actions" style="margin-top:18px"><button type="submit">Enregistrer</button><a class="button secondary" href="{{ url_for('grants.list_grants') }}">Annuler</a></div></form>
+{% endblock %}

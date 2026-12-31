@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Emplacements{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h1>Emplacements</h1><p class="muted">Hiérarchie des salles, congélateurs, racks et boîtes.</p></div>{% if current_user.role in ['admin', 'editor'] %}<a class="button" href="{{ url_for('catalog.create_location') }}">Nouvel emplacement</a>{% endif %}</div>
+<div class="table-wrap"><table><thead><tr><th>Chemin</th><th>Type</th><th>Température</th><th>Format</th><th>Notes</th></tr></thead><tbody>{% for location in locations %}<tr><td>{{ location.full_name }}</td><td>{{ location.location_type }}</td><td>{{ location.temperature or '—' }}</td><td>{{ location.format or '—' }}</td><td>{{ location.notes or '—' }}</td></tr>{% else %}<tr><td colspan="5" class="empty">Aucun emplacement.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Nouvel import{% endblock %}
+{% block content %}
+<h1>Importer un classeur Excel</h1>
+<div class="warning-box">Le fichier est d’abord analysé dans une zone temporaire. <strong>Aucune donnée métier n’est modifiée avant validation de la prévisualisation par un administrateur.</strong></div>
+<form method="post" enctype="multipart/form-data" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="form-grid">
+<div class="field-wide"><label for="profile">Format source *</label><select id="profile" name="profile" required>{% for key, profile in import_profiles.items() %}{% if not profile.get('api_only') and (not profile.sensitive or current_user.role == 'admin') %}<option value="{{ key }}" {% if request.form.get('profile') == key %}selected{% endif %}>{{ profile.label }}{% if profile.sensitive %} · sensible{% endif %}</option>{% endif %}{% endfor %}</select></div>
+{% for key, profile in import_profiles.items() %}{% if not profile.get('api_only') %}<p class="small muted field-wide"><strong>{{ profile.label }}</strong> : {{ profile.description }}</p>{% endif %}{% endfor %}
+<div class="field-wide"><label for="file">Classeur .xlsx *</label><input id="file" name="file" type="file" accept=".xlsx" required><div class="field-help">Taille maximale : 16 Mo. Ne téléversez que des fichiers que vous êtes autorisé à traiter.</div></div>
+</div><button type="submit" style="margin-top:18px">Analyser et prévisualiser</button></form>
+{% endblock %}

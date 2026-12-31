@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Catégories{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div><h1>Catégories</h1><p class="muted">Inventaire en lecture seule des libellés utilisés dans le catalogue.</p></div>
+</div>
+<div class="warning-box">
+  <strong>Aucune modification automatique</strong>
+  <p>La saisie reste libre pour le moment. Cet inventaire ne modifie aucune fiche et ne fusionne aucun libellé. Il prépare le gel des catégories lorsque les usages seront stabilisés.</p>
+</div>
+<div class="cards">
+  <div class="card"><h2>Fiches sans catégorie</h2><div class="metric">{{ uncategorized }}</div></div>
+  <div class="card"><h2>Groupes normalisés</h2><div class="metric">{{ inventory|length }}</div></div>
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Inventaire des catégories">
+  <table class="results-table">
+    <thead><tr><th>Groupe normalisé</th><th>Variantes et fiches</th><th>Total</th><th>Types</th></tr></thead>
+    <tbody>
+    {% for group in inventory %}
+      <tr>
+        <td><strong>{{ group.label }}</strong><span class="reference">{{ group.key }}</span></td>
+        <td><div class="chip-row">{% for variant in group.variants %}<span class="chip">{{ variant.label }} · {{ variant.count }}</span>{% endfor %}</div></td>
+        <td>{{ group.total }}</td>
+        <td><div class="chip-row">{% for entry_type, count in group.types.items() %}<span class="type-badge {{ entry_type.replace('_', '-') }}">{{ entry_types[entry_type].label }} · {{ count }}</span>{% endfor %}</div></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="empty">Aucun libellé de catégorie pour le moment.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

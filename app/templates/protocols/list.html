@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Protocoles{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h1>Protocoles</h1><p class="muted">Modes d’emploi, dilutions, culture et utilisation des produits.</p></div>{% if current_user.role in ['admin', 'editor'] %}<a class="button" href="{{ url_for('protocols.create_protocol') }}">Nouveau protocole</a>{% endif %}</div>
+<div class="table-wrap"><table><thead><tr><th>Titre</th><th>Version</th><th>Fiches liées</th><th>Mis à jour</th></tr></thead><tbody>{% for protocol in protocols %}<tr><td><a href="{{ url_for('protocols.detail_protocol', protocol_id=protocol.id) }}"><strong>{{ protocol.title }}</strong></a></td><td>v{{ protocol.version }}</td><td>{{ protocol.entries|length }}</td><td>{{ protocol.updated_at|datetimefr }}</td></tr>{% else %}<tr><td colspan="4" class="empty">Aucun protocole.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

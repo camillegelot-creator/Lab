@@ -1,0 +1,48 @@
+{% from "_icons.html" import icon %}
+<section class="card tags-panel" aria-labelledby="tags-title">
+  <h2 id="tags-title">Tags</h2>
+  <p class="muted">Tags libres visibles par toute l’équipe. Vous seul pouvez modifier ou supprimer les vôtres.</p>
+  <div class="tag-list">
+    {% for tag in entry.tags %}
+    <div class="tag-item">
+      {% include "catalog/_tag_badge.html" %}
+      {% if tag.author_id == current_user.id %}
+      <details class="tag-controls">
+        <summary>Modifier</summary>
+        <div class="tag-edit-panel">
+          <form method="post" action="{{ url_for('catalog.edit_tag', tag_id=tag.id) }}" class="tag-edit-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <div><label for="tag-text-{{ tag.id }}">Texte du tag</label><input id="tag-text-{{ tag.id }}" name="text" value="{{ tag.text }}" maxlength="120" required></div>
+            <div><label for="tag-color-{{ tag.id }}">Couleur</label><select id="tag-color-{{ tag.id }}" name="color">{% for key, meta in tag_colors.items() %}<option class="tag-option tag-color-{{ key }}" value="{{ key }}" {% if tag_color_key(tag.color) == key %}selected{% endif %}>{{ meta.label }}</option>{% endfor %}</select></div>
+            <button type="submit">Enregistrer</button>
+          </form>
+          <form method="post" action="{{ url_for('catalog.delete_tag', tag_id=tag.id) }}" onsubmit="return confirm('Supprimer ce tag ?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="link-button tag-delete-button">Supprimer</button>
+          </form>
+        </div>
+      </details>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="muted">Aucun tag pour le moment.</p>
+    {% endfor %}
+  </div>
+  <form method="post" action="{{ url_for('catalog.create_tag', entry_id=entry.id) }}" class="tag-add-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <div>
+      <label for="new-tag-text">Ajouter un tag</label>
+      <input id="new-tag-text" name="text" list="own-tag-suggestions" maxlength="120" autocomplete="off" required placeholder="Ex. Manip PCR">
+      <datalist id="own-tag-suggestions">{% for suggestion in own_tag_suggestions %}<option value="{{ suggestion }}"></option>{% endfor %}</datalist>
+    </div>
+    <div>
+      <label for="new-tag-color">Couleur</label>
+      <select id="new-tag-color" name="color">{% for key, meta in tag_colors.items() %}<option class="tag-option tag-color-{{ key }}" value="{{ key }}" {% if default_tag_color == key %}selected{% endif %}>{{ meta.label }}</option>{% endfor %}</select>
+    </div>
+    <button type="submit">{{ icon('plus') }}<span>Ajouter</span></button>
+  </form>
+  <p class="field-help">Les tags des autres sont en lecture seule, avec la couleur et les initiales de leur auteur. Ils ne modifient pas les catégories et ne sont jamais fusionnés.</p>
+</section>

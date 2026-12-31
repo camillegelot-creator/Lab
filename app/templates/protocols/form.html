@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Protocole{% endblock %}
+{% block content %}
+<h1>{{ _('Nouvelle version de') if protocol else _('Nouveau') }} protocole</h1>
+{% if protocol %}<p class="muted">La version {{ protocol.version }} sera conservée ; l’enregistrement créera la version {{ protocol.version + 1 }}.</p>{% endif %}
+<form method="post" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="form-grid">
+<div class="field-wide"><label for="title">Titre *</label><input id="title" name="title" required value="{{ protocol.title if protocol else request.form.get('title', '') }}"></div>
+<div class="field-wide"><label for="content">Contenu</label><textarea id="content" name="content" style="min-height:320px">{{ protocol.content if protocol else request.form.get('content', '') }}</textarea></div>
+<div class="field-wide"><label for="entry_ids">Fiches liées</label>{% set selected_entries = protocol.entries|map(attribute='id')|list if protocol else request.form.getlist('entry_ids') %}<select id="entry_ids" name="entry_ids" multiple size="8">{% for entry in entries %}<option value="{{ entry.id }}" {% if entry.id in selected_entries %}selected{% endif %}>{{ entry.name }} · {{ entry.display_type|tr }}</option>{% endfor %}</select></div>
+</div><div class="actions" style="margin-top:18px"><button type="submit">Enregistrer</button><a class="button secondary" href="{{ url_for('protocols.list_protocols') }}">Annuler</a></div></form>
+{% endblock %}

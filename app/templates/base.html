@@ -1,0 +1,88 @@
+{% from "_icons.html" import icon, icon_sprites %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Lab{% endblock %} · Lab</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='design-system.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+{{ icon_sprites() }}
+<a class="skip-link" href="#main-content">Aller au contenu</a>
+<header class="topbar app-header">
+  <a class="brand app-brand" href="{{ url_for('main.dashboard') }}">
+    <span class="brand-mark">{{ icon('flask') }}</span>
+    <span><strong>Lab</strong><small>Laboratoire</small></span>
+  </a>
+  {% if current_user.is_authenticated %}
+  <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-navigation" aria-label="Ouvrir le menu" data-label-open="{{ _('Ouvrir le menu') }}" data-label-close="{{ _('Fermer le menu') }}" hidden>
+    {{ icon('menu') }}<span>Menu</span>
+  </button>
+  <nav class="nav main-nav" id="main-navigation" aria-label="Navigation principale">
+    <a class="{{ 'active' if request.endpoint == 'main.dashboard' else '' }}" href="{{ url_for('main.dashboard') }}" {% if request.endpoint == 'main.dashboard' %}aria-current="page"{% endif %}>{{ icon('search') }}<span>Recherche</span></a>
+    <a class="{{ 'active' if request.endpoint in ['catalog.list_entries', 'catalog.detail_entry', 'catalog.create_entry', 'catalog.edit_entry'] else '' }}" href="{{ url_for('catalog.list_entries') }}" {% if request.endpoint in ['catalog.list_entries', 'catalog.detail_entry', 'catalog.create_entry', 'catalog.edit_entry'] %}aria-current="page"{% endif %}>{{ icon('grid') }}<span>Catalogue</span></a>
+    <a class="{{ 'active' if request.endpoint in ['catalog.list_units', 'catalog.create_unit', 'catalog.edit_unit'] else '' }}" href="{{ url_for('catalog.list_units') }}" {% if request.endpoint in ['catalog.list_units', 'catalog.create_unit', 'catalog.edit_unit'] %}aria-current="page"{% endif %}>{{ icon('tube') }}<span>Tubes</span></a>
+    <a class="{{ 'active' if request.endpoint in ['catalog.list_locations', 'catalog.create_location'] else '' }}" href="{{ url_for('catalog.list_locations') }}" {% if request.endpoint in ['catalog.list_locations', 'catalog.create_location'] %}aria-current="page"{% endif %}>{{ icon('pin') }}<span>Emplacements</span></a>
+    {% if current_user.role in ['admin', 'editor'] %}
+    <a class="{{ 'active' if request.endpoint and request.endpoint.startswith('orders.') else '' }}" href="{{ url_for('orders.list_orders') }}" {% if request.endpoint and request.endpoint.startswith('orders.') %}aria-current="page"{% endif %}>{{ icon('orders') }}<span>Commandes</span></a>
+    {% endif %}
+    <details class="nav-more">
+      <summary>{{ icon('grid') }}<span>Plus</span>{{ icon('chevron', 'chevron') }}</summary>
+      <div class="dropdown-menu">
+        <a href="{{ url_for('protocols.list_protocols') }}">Protocoles</a>
+        <a href="{{ url_for('suggestions.list_suggestions') }}">Suggestions</a>
+        <a href="{{ url_for('account.list_api_tokens') }}">Jetons API</a>
+        {% if current_user.role in ['admin', 'editor'] %}<a href="{{ url_for('imports.list_imports') }}">Imports</a>{% endif %}
+        {% if current_user.role == 'admin' %}
+        <span class="dropdown-separator"></span>
+        <span class="dropdown-label">Administration</span>
+        <a href="{{ url_for('admin.list_categories') }}">Catégories</a>
+        <a href="{{ url_for('grants.list_grants') }}">Comptes & grants</a>
+        <a href="{{ url_for('admin.list_users') }}">Utilisateurs</a>
+        <a href="{{ url_for('admin.audit') }}">Audit</a>
+        {% endif %}
+      </div>
+    </details>
+  </nav>
+  {% endif %}
+  <div class="session app-session">
+    {% if current_user.is_authenticated %}<span class="session-user">{{ current_user.name }} · {{ current_user.role|tr }}</span>{% endif %}
+    <form method="post" action="{{ url_for('language.set_language') }}" class="language-selector">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <span class="sr-only">Langue</span>
+      <button class="link-button" type="submit" name="locale" value="fr" aria-pressed="{{ 'true' if locale == 'fr' else 'false' }}" title="Français">FR</button>
+      <button class="link-button" type="submit" name="locale" value="en" aria-pressed="{{ 'true' if locale == 'en' else 'false' }}" title="Anglais">EN</button>
+    </form>
+    {% if current_user.is_authenticated %}
+    <form method="post" action="{{ url_for('auth.logout') }}" class="logout-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="link-button session-logout" type="submit" aria-label="{{ _('Déconnexion') }}">{{ icon('logout') }}<span>{{ _('Déconnexion') }}</span></button>
+    </form>
+    {% endif %}
+  </div>
+</header>
+<div class="toast-region" id="toast-region" aria-live="polite">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="toast {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">
+      {{ icon('alert' if category in ['error', 'warning'] else 'check', 'toast-icon') }}
+      <span>{{ message|tr }}</span>
+      <button type="button" class="toast-close" data-dismiss-toast aria-label="Fermer" hidden>{{ icon('close') }}</button>
+    </div>
+    {% endfor %}
+  {% endwith %}
+  <div class="toast success" id="client-toast" role="status" hidden>
+    {{ icon('check', 'toast-icon') }}<span data-client-toast-text></span>
+    <button type="button" class="toast-close" data-dismiss-toast aria-label="Fermer" hidden>{{ icon('close') }}</button>
+  </div>
+</div>
+<main class="container" id="main-content" tabindex="-1">
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">Application interne · Les soldes de grants sont estimatifs et doivent être réconciliés avec le CEA.</footer>
+</body>
+</html>

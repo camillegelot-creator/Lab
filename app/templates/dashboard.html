@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Recherche{% endblock %}
+{% block content %}
+{% set type_icons = {'product': 'flask', 'antibody': 'drop', 'plasmid': 'dna', 'cell_line': 'cell'} %}
+{% set type_plural = {'product': 'Produits', 'antibody': 'Anticorps', 'plasmid': 'Plasmides', 'cell_line': 'Lignées cellulaires'} %}
+{% set stat_labels = {'product': 'Produits / réactifs', 'antibody': 'Anticorps', 'plasmid': 'Plasmides', 'cell_line': 'Lignées cellulaires'} %}
+{% set stat_links = {'product': 'Filtrer les produits', 'antibody': 'Filtrer les anticorps', 'plasmid': 'Filtrer les plasmides', 'cell_line': 'Filtrer les lignées'} %}
+<section class="welcome-panel">
+  <div>
+    <p class="eyebrow">{{ _('Bonjour') }} {{ current_user.name }}</p>
+    <h1>Recherche dans le laboratoire</h1>
+    <p>Retrouvez les fiches, les références et les emplacements de l’équipe.</p>
+  </div>
+  {% if current_user.role in ['admin', 'editor'] %}<a class="button primary" href="{{ url_for('catalog.create_entry') }}">{{ icon('plus') }}<span>Nouvelle fiche</span></a>{% endif %}
+</section>
+<section class="stats-grid" aria-label="Statistiques">
+  {% for key, meta in entry_types.items() %}
+  <a class="stat-card {{ key.replace('_', '-') }}" href="{{ url_for('main.dashboard', type=key, q=query, tag=tag_filter or none, mine=1 if mine_only else none) }}" {% if entry_type == key %}aria-current="true"{% endif %}>
+    <span class="stat-icon">{{ icon(type_icons[key]) }}</span>
+    <span class="stat-label">{{ stat_labels[key]|tr }}</span>
+    <strong>{{ counts.get(key, 0) }}</strong>
+    <span class="stat-link">{{ stat_links[key]|tr }}</span>
+  </a>
+  {% endfor %}
+  <a class="stat-card units" href="{{ url_for('catalog.list_units') }}">
+    <span class="stat-icon">{{ icon('box') }}</span>
+    <span class="stat-label">Unités physiques</span>
+    <strong>{{ unit_count }}</strong>
+    <span class="stat-link">Voir les unités</span>
+  </a>
+  {% if current_user.role == 'admin' %}
+  <a class="stat-card pending {{ 'has-alert' if pending_imports > 0 else '' }}" href="{{ url_for('imports.list_imports') }}">
+    <span class="stat-icon">{{ icon('clock') }}</span>
+    <span class="stat-label">Imports en attente</span>
+    <strong>{{ pending_imports }}</strong>
+    {% if pending_imports > 0 %}<span class="alert-badge">À traiter</span>{% else %}<span class="stat-link">Aucun import en attente</span>{% endif %}
+  </a>
+  {% endif %}
+</section>
+<section class="search-panel" aria-label="Recherche et filtres">
+  <form id="dashboard-search" method="get" action="{{ url_for('main.dashboard') }}" data-instant-search>
+    <input type="hidden" name="type" value="{{ entry_type }}">
+    <label class="sr-only" for="q">Rechercher dans le laboratoire</label>
+    <div class="search-box">
+      {{ icon('search') }}
+      <input id="q" name="q" value="{{ query }}" placeholder="Rechercher un nom, un alias, un tag…" data-search-input autocomplete="off">
+      <span class="instant-label">Instantanée</span>
+    </div>
+    <div class="chip-row" role="group" aria-label="Filtrer par type">
+      <a class="chip {{ 'active' if not entry_type else '' }}" href="{{ url_for('main.dashboard', q=query, tag=tag_filter or none, mine=1 if mine_only else none) }}" {% if not entry_type %}aria-current="true"{% endif %}>Tous</a>
+      {% for key, meta in entry_types.items() %}
+      <a class="chip {{ 'active' if entry_type == key else '' }}" href="{{ url_for('main.dashboard', type=key, q=query, tag=tag_filter or none, mine=1 if mine_only else none) }}" {% if entry_type == key %}aria-current="true"{% endif %}>{{ type_plural[key]|tr }}</a>
+      {% endfor %}
+    </div>
+    {% include "catalog/_tag_filters.html" %}
+    <div class="search-actions">
+      <span id="result-count" aria-live="polite">{{ entries|length }} {{ _('fiche') if entries|length == 1 else _('fiches') }}</span>
+      <a class="button secondary" href="{{ url_for('exports.catalog_csv', q=query, type=entry_type) }}" data-toast-message="{{ _('Export CSV demandé.') }}">{{ icon('download') }}<span>Exporter CSV</span></a>
+    </div>
+    <button type="submit" class="button primary search-submit">{{ icon('search') }}<span>Filtrer</span></button>
+  </form>
+  <div class="search-skeleton" data-search-skeleton aria-hidden="true" hidden><span></span><span></span><span></span></div>
+</section>
+<section class="results-card" data-client-pagination data-page-size="10" aria-labelledby="results-title">
+  <div class="results-header">
+    <div><h2 id="results-title">Résultats</h2><p>Les fiches les plus récemment mises à jour</p></div>
+    <span class="results-badge">{{ entries|length }} {{ _('fiche') if entries|length == 1 else _('fiches') }}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="results-table" data-results-table>
+      <thead><tr><th>Nom</th><th>Type</th><th>Fournisseur / référence</th><th>Emplacement historique</th><th>Mis à jour</th></tr></thead>
+      <tbody>
+      {% for entry in entries %}
+      <tr class="result-row">
+        <td><a class="entry-name" href="{{ url_for('catalog.detail_entry', entry_id=entry.id) }}">{{ entry.name }}</a>{% if entry.aliases %}<span class="entry-alias">{{ entry.aliases }}</span>{% endif %}{% if entry.tags %}<div class="tag-list tag-list-compact">{% include "catalog/_tag_badges.html" %}</div>{% endif %}</td>
+        <td><span class="type-badge {{ entry.entry_type.replace('_', '-') }}">{{ entry_types[entry.entry_type].label }}</span></td>
+        <td>
+          <span>{{ entry.supplier or '—' }}</span>
+          {% set legacy_reference = entry.attributes.get('legacy_id') or entry.attributes.get('bank_number') or entry.attributes.get('reference_raw') or entry.attributes.get('source_reference') %}
+          {% if entry.supplier_ref or entry.manufacturer_ref %}<span class="reference">{{ entry.supplier_ref or entry.manufacturer_ref }}</span>{% endif %}
+          {% if legacy_reference %}<span class="reference">{{ legacy_reference }}</span>{% endif %}
+        </td>
+        <td>{% if entry.legacy_location %}<span class="legacy-location" title="{{ _('Texte historique non relié') }}">{{ icon('pin') }}<span>{{ entry.legacy_location }}</span></span>{% else %}—{% endif %}</td>
+        <td><time data-relative-date datetime="{{ entry.updated_at.isoformat() }}Z" title="{{ entry.updated_at|datetimefr }}">{{ entry.updated_at|datetimefr }}</time></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5"><div class="empty-state"><span>{{ icon('empty') }}</span><strong>Aucun résultat</strong><p>Essayez un autre terme ou un autre filtre.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <nav class="results-pagination" data-results-pagination aria-label="Pagination" hidden>
+    <button type="button" data-page-prev>← Précédent</button>
+    <span id="page-status" data-page-status aria-live="polite"></span>
+    <button type="button" data-page-next>Suivant →</button>
+  </nav>
+</section>
+<p class="location-note">{{ icon('pin') }}<span>Les emplacements en texte libre restent non cliquables tant qu’ils ne sont pas reliés à une fiche de localisation.</span></p>
+{% endblock %}
