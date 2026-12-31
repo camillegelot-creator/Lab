@@ -357,9 +357,7 @@ def parse_media_sheet(workbook, warnings):
             f"Sélection : {multiline_text(media.cell(row, 6).value)}",
             f"Commentaire : {multiline_text(media.cell(row, 7).value)}",
         ]
-        culture_notes = "\n".join(
-            line for line in details if line and not line.endswith(" : ")
-        )
+        culture_notes = "\n".join(line for line in details if line and not line.endswith(" : "))
         media_info[key] = {
             "culture_medium": medium,
             "culture_medium_ref": clean_text(media.cell(row, 3).value),
