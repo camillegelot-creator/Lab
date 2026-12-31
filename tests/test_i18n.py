@@ -198,6 +198,8 @@ def test_static_template_texts_have_english_translations():
         "Lab",
         "SIRET",
         "checked",
+        'class="entry-delete"',
+        'class="pre-line"',
         "hidden",
         "lab-internal",
         "selected",
