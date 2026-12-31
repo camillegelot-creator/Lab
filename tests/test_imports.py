@@ -379,15 +379,17 @@ def test_editor_cannot_upload_sensitive_profile(editor_client):
     response = editor_client.post("/imports/new", data={"profile": "orders_cg"})
     assert response.status_code == 403
 
+
 def test_multiple_product_detection_signals():
     combined = (
         "TBS 10X 1 L Sybr safe dna gel stain-400 µL Lipofectamine rnaimax "
         "transfection reage LIPOFECTAMINE LTX REAGENT WITH PLUS REAG"
     )
     assert looks_like_multiple_products(combined)
-    assert looks_like_multiple_products(
+    terra = (
         "Terra™ PCR Direct Polymerase Mix - Réactif Lipofectamine™ LTX avec réactif PLUS™ DMEM"
     )
+    assert looks_like_multiple_products(terra)
     assert not looks_like_multiple_products("Product A")
     assert not looks_like_multiple_products("TBS 10X 1 L")
     assert not looks_like_multiple_products("Lipofectamine LTX Reagent with PLUS Reagent")

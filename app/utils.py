@@ -92,7 +92,10 @@ MULTI_PRODUCT_CAPS_RE = re.compile(r"\b(?:[A-Z]{3,}\s+){2,}[A-Z]{3,}")
 
 
 def multiple_product_signals(name):
-    """Signaux indiquant qu'un libellé semble contenir plusieurs produits (règle : une ligne = un produit)."""
+    """Signaux indiquant qu'un libellé semble contenir plusieurs produits.
+
+    Règle appliquée : une ligne = un produit.
+    """
     text = clean_text(name)
     if not text:
         return []
