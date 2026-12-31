@@ -38,6 +38,20 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt
 
+      - name: Diagnose
+        run: |
+          set +e
+          ruff format --check agent app scripts tests > /tmp/f.txt 2>&1
+          echo "::error::format_rc=$?"
+          grep -E "Would reformat" /tmp/f.txt | head -5
+          ruff check agent app scripts tests > /tmp/l.txt 2>&1
+          echo "::error::lint_rc=$?"
+          grep -E "^[A-Z]+[0-9]+" /tmp/l.txt | head -5
+          pytest > /tmp/t.txt 2>&1
+          echo "::error::pytest_rc=$?"
+          grep -E "FAILED|failed" /tmp/t.txt | head -5
+          exit 1
+
       - name: Check formatting
         run: ruff format --check agent app scripts tests
 
