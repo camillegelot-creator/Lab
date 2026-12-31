@@ -3,6 +3,7 @@ from openpyxl import Workbook, load_workbook
 
 from app.extensions import db
 from app.import_service import classify_items
+from app.utils import looks_like_multiple_products
 from app.importers import parse_import
 from app.models import (
     CatalogEntry,
@@ -377,3 +378,40 @@ def test_order_admin_data_is_separate_and_restricted(
 def test_editor_cannot_upload_sensitive_profile(editor_client):
     response = editor_client.post("/imports/new", data={"profile": "orders_cg"})
     assert response.status_code == 403
+
+def test_multiple_product_detection_signals():
+    combined = (
+        "TBS 10X 1 L Sybr safe dna gel stain-400 µL Lipofectamine rnaimax "
+        "transfection reage LIPOFECTAMINE LTX REAGENT WITH PLUS REAG"
+    )
+    assert looks_like_multiple_products(combined)
+    assert looks_like_multiple_products(
+        "Terra™ PCR Direct Polymerase Mix - Réactif Lipofectamine™ LTX avec réactif PLUS™ DMEM"
+    )
+    assert not looks_like_multiple_products("Product A")
+    assert not looks_like_multiple_products("TBS 10X 1 L")
+    assert not looks_like_multiple_products("Lipofectamine LTX Reagent with PLUS Reagent")
+
+
+def test_combined_product_name_is_a_conflict(app, admin_client, batch_factory, tmp_path):
+    workbook = Workbook()
+    ws = workbook.active
+    ws.title = "Produits CG"
+    ws.cell(6, 2, "Kits et réactifs")
+    ws.cell(
+        6,
+        3,
+        "TBS 10X 1 L Sybr safe dna gel stain-400 µL Lipofectamine rnaimax "
+        "transfection reage LIPOFECTAMINE LTX REAGENT WITH PLUS REAG",
+    )
+    ws.cell(6, 4, "REF1")
+    ws.cell(6, 5, "UGAP")
+    path = save_workbook(workbook, tmp_path)
+    batch_id = batch_factory("products_cg", path)
+    with app.app_context():
+        batch = db.session.get(ImportBatch, batch_id)
+        assert [row.action for row in batch.rows] == ["conflict"]
+        assert "un produit" in batch.rows[0].message
+    assert confirm(admin_client, batch_id).status_code == 200
+    with app.app_context():
+        assert db.session.scalars(db.select(CatalogEntry)).all() == []

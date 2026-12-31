@@ -17,7 +17,14 @@ from .models import (
     utcnow,
 )
 from .schemas import CORRECTION_PROFILE, validate_catalog_data
-from .utils import json_safe, normalize_key, parse_date_value, parse_decimal, record_audit
+from .utils import (
+    json_safe,
+    multiple_product_signals,
+    normalize_key,
+    parse_date_value,
+    parse_decimal,
+    record_audit,
+)
 
 TARGET_MODELS = {
     "catalog_entry": CatalogEntry,
@@ -229,6 +236,23 @@ def classify_items(items):
         if item.target_type == "order" and not data.get("lines"):
             action = "conflict"
             message = "Commande sans ligne produit."
+        if item.target_type == "catalog_entry":
+            signals = multiple_product_signals(data.get("name", ""))
+            if len(signals) >= 2:
+                action = "conflict"
+                message = (
+                    "Une ligne = un produit : le nom semble contenir plusieurs produits "
+                    f"({', '.join(signals)}) ; créer une fiche par produit."
+                )
+        if item.target_type == "order":
+            for line_index, line_data in enumerate(data.get("lines") or [], start=1):
+                if len(multiple_product_signals(line_data.get("product_name", ""))) >= 2:
+                    action = "conflict"
+                    message = (
+                        f"Une ligne = un produit : la ligne {line_index} semble contenir "
+                        "plusieurs produits ; découper la ligne avant import."
+                    )
+                    break
         for field, parent_type in (
             ("parent_source_key", "catalog_entry"),
             ("location_source_key", "storage_location"),
